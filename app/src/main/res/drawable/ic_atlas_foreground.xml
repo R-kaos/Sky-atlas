@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Shared visual identity: orbital A and north star. -->
+    <path
+        android:pathData="M33,77 L54,31 L75,77 M43,63 L65,63"
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#EFFAFF"
+        android:strokeWidth="4.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"/>
+    <path
+        android:pathData="M18,65 C28,43 65,33 84,40 C101,47 74,69 49,77 C25,85 11,79 18,65"
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#70D4FF"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"/>
+    <path
+        android:pathData="M54,23 L54,33 M49,28 L59,28"
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#A5EDFF"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"/>
+</vector>
