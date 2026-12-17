@@ -1,4 +1,4 @@
-# ATLAS SKY — Arquitetura v0.1
+# ATLAS SKY — Arquitetura v0.2
 
 ## Fluxo planejado
 Entrada (voz/texto) → roteador → planejador → política de permissões → ferramenta Android → observação/verificação → resposta.
@@ -6,12 +6,15 @@ Entrada (voz/texto) → roteador → planejador → política de permissões →
 ## Estado implementado
 - UI Compose com navegação local entre três telas.
 - Parser determinístico de comandos e testes.
-- Nenhuma permissão especial, serviço em segundo plano ou acesso à internet nesta versão.
+- MediaProjection mediante consentimento e foreground service, com fluxo contínuo de quadros em memória.
+- ImageReader / HandlerThread, análise de alterações de luminância via FrameChangeDetector e estado em StateFlow.
+- Botão de parada, ação na notificação e tratamento da revogação pelo Android.
+- Nenhuma captura é persistida ou enviada pela rede; ainda não há interpretação visual semântica.
 
 ## Próximos componentes
 1. `AppLauncher`: intents Android com lista de apps e validação de destino.
-2. `ScreenCaptureSession`: MediaProjection mediante consentimento, foreground service e botão Parar.
-3. `VisionPipeline`: frames com backpressure, redimensionamento, detecção de mudanças e métricas de latência.
+2. `ScreenCaptureService`: concluído para sessões de captura com consentimento, serviço em primeiro plano e parada.
+3. `VisionPipeline`: recepção de quadros e detecção de mudanças em memória concluídas; métricas de latência, reconhecimento de interface e teste em dispositivo real pendentes.
 4. `AiGateway`: backend autenticado; nunca embutir segredos no cliente.
 5. `ActionPolicy`: confirmação para ações de risco, logs mínimos e trilha de auditoria local.
 
