@@ -11,6 +11,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -18,13 +19,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.atlassky.app.ai.AiPlannerFeature
 import com.atlassky.app.apps.AppLaunchDialogs
+import com.atlassky.app.intro.AtlasIntro
 import com.atlassky.app.vision.ScreenCaptureService
 import com.atlassky.app.vision.VisionPhase
 import com.atlassky.app.vision.VisionSession
@@ -72,11 +76,19 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // On a cold launch show the cinematic; never restart it when Android
+        // recreates the activity (rotation / process restoration).
+        val firstLaunch = savedInstanceState == null
         setContent {
-            AtlasScreen(
-                onStartVision = ::requestVision,
-                onStopVision = ::stopVision
-            )
+            var showIntro by remember { mutableStateOf(firstLaunch) }
+            if (showIntro) {
+                AtlasIntro(onFinished = { showIntro = false })
+            } else {
+                AtlasScreen(
+                    onStartVision = ::requestVision,
+                    onStopVision = ::stopVision
+                )
+            }
         }
     }
 
@@ -148,7 +160,16 @@ private fun AtlasScreen(onStartVision: () -> Unit, onStopVision: () -> Unit) {
     )) {
         Column(Modifier.fillMaxSize().background(Background)
             .windowInsetsPadding(WindowInsets.safeDrawing).padding(20.dp)) {
-            Text("atlas.", color = Accent, fontSize = 30.sp, fontWeight = FontWeight.SemiBold)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Image(
+                    painter = painterResource(id = R.drawable.ic_atlas_foreground),
+                    contentDescription = "Logotipo orbital ATLAS SKY",
+                    modifier = Modifier.size(46.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text("ATLAS SKY", color = Accent, fontSize = 23.sp,
+                    fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
+            }
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 listOf("Início", "Atividade", "Configurações").forEachIndexed { i, label ->
@@ -164,7 +185,7 @@ private fun AtlasScreen(onStartVision: () -> Unit, onStopVision: () -> Unit) {
                         Text("Como posso ajudar?", color = TextColor,
                             fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(8.dp))
-                        Text("ATLAS SKY 0.4.1 · IA gratuita supervisionada", color = Accent)
+                        Text("ATLAS SKY 0.5 · abertura cinematográfica", color = Accent)
                         Spacer(Modifier.height(14.dp))
                         Text("Visão da tela", color = TextColor,
                             fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
