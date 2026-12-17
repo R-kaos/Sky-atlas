@@ -64,7 +64,7 @@ fun AtlasHeader(
         modifier = Modifier.fillMaxWidth().height(if (wide) 76.dp else 64.dp)
             .padding(horizontal = if (wide) 32.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.spacedBy(if (wide) 10.dp else 5.dp)
     ) {
         if (!wide) {
             TextButton(onClick = onMenu, modifier = Modifier.size(48.dp)) {
@@ -79,7 +79,7 @@ fun AtlasHeader(
             Text("Atlas", color = palette.text, fontSize = 16.sp, fontWeight = FontWeight.Medium)
         }
         TextButton(onClick = onModel) {
-            Text("Atlas Auto ⌄", color = palette.muted, fontSize = 12.sp)
+            Text(if (wide) "Atlas Auto ⌄" else "Auto ⌄", color = palette.muted, fontSize = 12.sp)
         }
         Spacer(Modifier.weight(1f))
         TextButton(onClick = onNew, modifier = Modifier.size(48.dp)) {
