@@ -209,6 +209,9 @@ fun AtlasAppScreen(
                         onVoice = {
                             status = "Voz ainda indisponível; nenhum microfone foi ativado."
                         },
+                        onResearch = {
+                            status = "Pesquisa online ainda indisponível. Nenhuma consulta foi enviada."
+                        },
                         onAI = {
                             val message = draft.trim()
                             if (message.isBlank()) status = "Digite um comando antes de consultar a IA."
@@ -225,6 +228,9 @@ fun AtlasAppScreen(
                             start = 16.dp, end = 16.dp, top = 7.dp, bottom = 10.dp)
                     )
                 }
+            }
+            BackHandler(!drawerOpen && page != AtlasSection.ATLAS) {
+                page = AtlasSection.ATLAS
             }
             if (!wide) {
                 AnimatedVisibility(drawerOpen,
