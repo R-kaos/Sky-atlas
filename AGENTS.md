@@ -28,3 +28,12 @@ Construir um assistente multimodal Android com processamento visual contínuo e 
 - Em mensagens de progresso que dependem de uma resposta do responsável para escolher o próximo passo, oferecer exatamente três opções de continuação, de forma clara e fácil de selecionar.
 - No ChatGPT, apresentar essas opções como botões interativos quando o ambiente suportar. Esta é uma preferência de interação, não uma exigência de incluir botões dentro do aplicativo Android.
 - Não interromper o desenvolvimento por decisões não essenciais; continuar com as escolhas técnicas seguras e documentar o que foi feito.
+
+## Visão contínua v0.2
+- MediaProjection deve iniciar apenas mediante consentimento do sistema Android.
+- O serviço de primeiro plano deve exibir notificação com ação **Parar**.
+- Qualquer revogação pelo usuário/sistema deve liberar ImageReader, VirtualDisplay e MediaProjection.
+- O pipeline local deve usar acquireLatestImage com descarte de quadros antigos e limite de processamento.
+- Nenhum pixel de tela deve sair do processo, ser gravado em disco ou enviado por rede nesta fase.
+- Análise visual = porcentagem de alteração de luminância; não alegar reconhecimento sem motor semântico.
+- Validar rotação, seleção de um único app, bloqueio, suspensão, notificações negadas e consumo de bateria em aparelho real.
