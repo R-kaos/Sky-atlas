@@ -11,6 +11,12 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -20,6 +26,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AtlasComposer(
     value: String,
@@ -28,9 +35,11 @@ internal fun AtlasComposer(
     onSend: () -> Unit,
     onAttachment: () -> Unit,
     onVoice: () -> Unit,
+    onResearch: () -> Unit,
     onAI: () -> Unit
 ) {
     val enabled = value.isNotBlank()
+    var toolsOpen by remember { mutableStateOf(false) }
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 7.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -64,11 +73,11 @@ internal fun AtlasComposer(
                 }
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onAttachment, modifier = Modifier.size(48.dp)) {
+                TextButton(onClick = { toolsOpen = true }, modifier = Modifier.size(48.dp)) {
                     Text("+", fontSize = 25.sp, color = palette.muted)
                 }
-                TextButton(onClick = onAI) {
-                    Text("✦ Consultar IA", fontSize = 12.sp, color = palette.muted)
+                TextButton(onClick = onResearch) {
+                    Text("◎  Pesquisar", fontSize = 12.sp, color = palette.muted)
                 }
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = onVoice, modifier = Modifier.size(48.dp)) {
@@ -86,6 +95,23 @@ internal fun AtlasComposer(
                     ),
                     contentPadding = PaddingValues(0.dp)
                 ) { Text("↑", fontSize = 22.sp) }
+            }
+        }
+    }
+    if (toolsOpen) {
+        ModalBottomSheet(onDismissRequest = { toolsOpen = false }) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
+                Text("Ferramentas", color = palette.text, fontSize = 21.sp)
+                TextButton(onClick = { toolsOpen = false; onAI() }) {
+                    Text("✦  Interpretar texto com IA", color = palette.text)
+                }
+                TextButton(onClick = { toolsOpen = false; onAttachment() }) {
+                    Text("＋  Anexar arquivo (ainda indisponível)", color = palette.muted)
+                }
+                TextButton(onClick = { toolsOpen = false; onResearch() }) {
+                    Text("◎  Pesquisa online (ainda indisponível)", color = palette.muted)
+                }
+                Spacer(Modifier.height(24.dp))
             }
         }
     }
