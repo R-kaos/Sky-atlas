@@ -29,6 +29,14 @@ import androidx.compose.ui.unit.sp
 import com.atlassky.app.ai.AiPlannerFeature
 import com.atlassky.app.apps.AppLaunchDialogs
 import com.atlassky.app.intro.AtlasIntro
+import com.atlassky.app.design.AtlasAppScreen
+import com.atlassky.app.design.AtlasDark
+import com.atlassky.app.design.AtlasLight
+import com.atlassky.app.design.AtlasPreferences
+import com.atlassky.app.design.AtlasSignatureIntro
+import com.atlassky.app.design.AtlasThemeSetting
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.isSystemInDarkTheme
 import com.atlassky.app.vision.ScreenCaptureService
 import com.atlassky.app.vision.VisionPhase
 import com.atlassky.app.vision.VisionSession
@@ -80,14 +88,34 @@ class MainActivity : ComponentActivity() {
         // recreates the activity (rotation / process restoration).
         val firstLaunch = savedInstanceState == null
         setContent {
-            var showIntro by remember { mutableStateOf(firstLaunch) }
-            if (showIntro) {
-                AtlasIntro(onFinished = { showIntro = false })
-            } else {
-                AtlasScreen(
+            var intro by remember {
+                mutableStateOf(if (firstLaunch) "identity" else "")
+            }
+            Box {
+                // Keep the live app composed while replaying the brand animation.
+                // Existing screen-capture, launcher, and AI state are not recreated.
+                AtlasAppScreen(
                     onStartVision = ::requestVision,
-                    onStopVision = ::stopVision
+                    onStopVision = ::stopVision,
+                    onReplayIdentity = { intro = "identity" },
+                    onReplayCosmic = { intro = "cosmic" }
                 )
+                when (intro) {
+                    "identity" -> {
+                        val preference = AtlasPreferences.getTheme(this@MainActivity)
+                        val dark = when (preference) {
+                            AtlasThemeSetting.DARK -> true
+                            AtlasThemeSetting.LIGHT -> false
+                            AtlasThemeSetting.SYSTEM -> isSystemInDarkTheme()
+                        }
+                        AtlasSignatureIntro(
+                            palette = if (dark) AtlasDark else AtlasLight,
+                            reduceMotion = AtlasPreferences.reduceMotion(this@MainActivity),
+                            onFinished = { intro = "" }
+                        )
+                    }
+                    "cosmic" -> AtlasIntro(onFinished = { intro = "" })
+                }
             }
         }
     }
@@ -131,203 +159,3 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@Composable
-private fun AtlasScreen(onStartVision: () -> Unit, onStopVision: () -> Unit) {
-    var input by remember { mutableStateOf("") }
-    var result by remember { mutableStateOf("Aguardando seu comando.") }
-    var tab by remember { mutableIntStateOf(0) }
-    var requestedApp by remember { mutableStateOf<String?>(null) }
-    var aiSettingsOpen by remember { mutableStateOf(false) }
-    var aiCommandToReview by remember { mutableStateOf<String?>(null) }
-    val vision by VisionSession.state.collectAsState()
-
-    fun handleCommand(command: AssistantCommand) {
-        when (command) {
-            AssistantCommand.AnalyzeScreen -> {
-                onStartVision()
-                result = "Abra a solicitação do Android e autorize apenas a tela desejada."
-            }
-            is AssistantCommand.OpenApplication -> {
-                requestedApp = command.name
-                result = "Localizando o aplicativo " + command.name + "..."
-            }
-            else -> result = describe(command)
-        }
-    }
-
-    MaterialTheme(colorScheme = darkColorScheme(
-        primary = Accent, surface = SurfaceColor, background = Background
-    )) {
-        Column(Modifier.fillMaxSize().background(Background)
-            .windowInsetsPadding(WindowInsets.safeDrawing).padding(20.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Image(
-                    painter = painterResource(id = R.drawable.ic_atlas_foreground),
-                    contentDescription = "Logotipo orbital ATLAS SKY",
-                    modifier = Modifier.size(46.dp)
-                )
-                Spacer(Modifier.width(8.dp))
-                Text("ATLAS SKY", color = Accent, fontSize = 23.sp,
-                    fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
-            }
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                listOf("Início", "Atividade", "Configurações").forEachIndexed { i, label ->
-                    TextButton(onClick = { tab = i }) {
-                        Text(label, color = if (tab == i) Accent else TextColor)
-                    }
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                when (tab) {
-                    0 -> {
-                        Text("Como posso ajudar?", color = TextColor,
-                            fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
-                        Spacer(Modifier.height(8.dp))
-                        Text("ATLAS SKY 0.5 · abertura cinematográfica", color = Accent)
-                        Spacer(Modifier.height(14.dp))
-                        Text("Visão da tela", color = TextColor,
-                            fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                        Spacer(Modifier.height(6.dp))
-                        Text(vision.message, color = Accent, fontSize = 14.sp)
-                        Spacer(Modifier.height(10.dp))
-                        Text("Quadros analisados: " + vision.framesAnalyzed +
-                            " · Quadros com alterações: " + vision.framesWithChanges,
-                            color = TextColor, fontSize = 13.sp)
-                        Text("Alteração no último quadro: " + vision.changedPixelsPercent + "%",
-                            color = TextColor, fontSize = 13.sp)
-                        Spacer(Modifier.height(12.dp))
-                        if (vision.phase == VisionPhase.IDLE) {
-                            Button(onClick = onStartVision, modifier = Modifier.fillMaxWidth()) {
-                                Text("Iniciar visão contínua")
-                            }
-                        } else {
-                            Text("Estado: " + vision.phase.name, color = Accent)
-                        }
-                        if (vision.phase == VisionPhase.ACTIVE ||
-                            vision.phase == VisionPhase.STARTING
-                        ) {
-                            Spacer(Modifier.height(8.dp))
-                            Button(onClick = onStopVision, modifier = Modifier.fillMaxWidth(),
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF9D4343))) {
-                                Text("PARAR CAPTURA")
-                            }
-                        }
-                        Spacer(Modifier.height(12.dp))
-                        Text("Captura contínua autorizada pelo Android. A análise mede apenas " +
-                            "alterações de imagem em memória; não reconhece objetos nem envia vídeo à IA.",
-                            color = TextColor, fontSize = 12.sp)
-                        Spacer(Modifier.height(20.dp))
-                        listOf("Analisar tela", "Buscar arquivos", "Abrir aplicativo", "Pesquisar").forEach { action ->
-                            SurfaceCard(action) {
-                                when (action) {
-                                    "Abrir aplicativo" -> {
-                                        input = "abrir "
-                                        result = "Digite o nome do aplicativo, por exemplo: abrir Chess.com."
-                                    }
-                                    "Pesquisar" -> {
-                                        input = "pesquisar "
-                                        result = "Digite o assunto que deseja pesquisar."
-                                    }
-                                    else -> handleCommand(CommandRouter.parse(action))
-                                }
-                            }
-                            Spacer(Modifier.height(10.dp))
-                        }
-                    }
-                    1 -> {
-                        Text("Atividade", color = TextColor, fontSize = 23.sp)
-                        Spacer(Modifier.height(14.dp))
-                        Text("Quadros analisados nesta sessão: " + vision.framesAnalyzed,
-                            color = TextColor)
-                        Text(result, color = Accent)
-                    }
-                    else -> {
-                        Text("Privacidade e acesso", color = TextColor, fontSize = 23.sp)
-                        Spacer(Modifier.height(12.dp))
-                        Text("A visão só começa após consentimento explícito do Android.",
-                            color = TextColor)
-                        Spacer(Modifier.height(10.dp))
-                        Text("A IA recebe somente o texto explicitamente autorizado. " +
-                            "A captura de tela continua sendo local; quadros e nomes de apps instalados " +
-                            "não são enviados ao servidor.",
-                            color = TextColor)
-                        Spacer(Modifier.height(14.dp))
-                        Button(
-                            onClick = { aiSettingsOpen = true },
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text("Configurar servidor de IA (HTTPS)") }
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            "A URL e o token de acesso ficam apenas na memória desta sessão. " +
-                            "A chave da OpenAI nunca deve ser colocada no aplicativo.",
-                            color = TextColor, fontSize = 12.sp
-                        )
-                    }
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            Text(result, color = Accent, fontSize = 13.sp)
-            OutlinedTextField(value = input, onValueChange = { input = it },
-                label = { Text("Digite um comando") },
-                modifier = Modifier.fillMaxWidth(), singleLine = true)
-            Spacer(Modifier.height(8.dp))
-            Button(onClick = {
-                val text = input.trim()
-                if (text.isBlank()) {
-                    result = "Escreva um comando primeiro."
-                } else {
-                    val parsed = CommandRouter.parse(text)
-                    if (parsed == AssistantCommand.Help) {
-                        aiCommandToReview = text
-                    } else {
-                        handleCommand(parsed)
-                    }
-                }
-                input = ""
-            }, modifier = Modifier.fillMaxWidth()) { Text("Enviar comando") }
-            Spacer(Modifier.height(8.dp))
-            TextButton(onClick = {
-                if (input.isBlank()) {
-                    result = "Escreva um comando para a IA interpretar."
-                } else {
-                    aiCommandToReview = input.trim()
-                    input = ""
-                }
-            }, modifier = Modifier.fillMaxWidth()) {
-                Text("Interpretar com IA (envio autorizado)")
-            }
-        }
-        AppLaunchDialogs(
-            requestedQuery = requestedApp,
-            onQueryConsumed = { requestedApp = null },
-            onMessage = { result = it }
-        )
-        AiPlannerFeature(
-            showConfiguration = aiSettingsOpen,
-            onCloseConfiguration = { aiSettingsOpen = false },
-            commandToReview = aiCommandToReview,
-            onCommandConsumed = { aiCommandToReview = null },
-            onAppProposal = { requestedApp = it },
-            onStatus = { result = it }
-        )
-    }
-}
-
-@Composable
-private fun SurfaceCard(title: String, onClick: () -> Unit) {
-    Surface(onClick = onClick, color = SurfaceColor,
-        shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
-        Text(title, modifier = Modifier.padding(18.dp), color = TextColor, fontSize = 16.sp)
-    }
-}
-
-private fun describe(command: AssistantCommand): String = when (command) {
-    is AssistantCommand.OpenApplication -> "Aguardando confirmação para abrir: " + command.name
-    AssistantCommand.AnalyzeScreen -> "Solicitando a visão autorizada..."
-    AssistantCommand.FindFiles -> "Acesso a arquivos ainda não implementado."
-    is AssistantCommand.SearchWeb -> "Pesquisa: " + command.query +
-        ". Integração ainda não implementada."
-    AssistantCommand.Help -> "Escreva um pedido natural para a IA ou configure o servidor."
-}
