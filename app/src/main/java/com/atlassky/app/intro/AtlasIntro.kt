@@ -290,7 +290,7 @@ private fun DrawScope.drawCinematicFrame(
     val starStart = Offset(globeCenter.x, globeCenter.y - globeRadius * .66f)
     val letterStart = logo(IntroTimeline.strokes.first().from)
 
-    if (elapsed in 3_050..6_500) {
+    if (elapsed >= 3_050L && elapsed <= 6_500L) {
         val cursor = if (elapsed < IntroTimeline.TRACE_START) {
             interpolate(starStart, letterStart, travel)
         } else {
