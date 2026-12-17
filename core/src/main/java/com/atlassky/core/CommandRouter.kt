@@ -19,7 +19,9 @@ object CommandRouter {
             val appName = normalized.substring(openingVerb.length).trim()
                 .replace(Regex("^(o|a|app|aplicativo)\\s+", RegexOption.IGNORE_CASE), "")
                 .trim()
-            if (appName.isNotBlank()) return AssistantCommand.OpenApplication(appName)
+            if (appName.isNotBlank() && appName.lowercase() !in setOf("app", "aplicativo")) {
+                return AssistantCommand.OpenApplication(appName)
+            }
         }
         return when {
             lower == "analisar tela" || lower == "analise a tela" -> AssistantCommand.AnalyzeScreen
