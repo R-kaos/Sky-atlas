@@ -38,7 +38,7 @@ internal fun AtlasComposer(
     listening: Boolean,
     hint: String,
     onVoice: () -> Unit,
-    onAI: () -> Unit
+    onAI: (() -> Unit)?
 ) {
     val enabled = value.isNotBlank() && !listening
     var toolsOpen by remember { mutableStateOf(false) }
@@ -75,7 +75,7 @@ internal fun AtlasComposer(
                 }
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { toolsOpen = true }, modifier = Modifier.size(48.dp).semantics { contentDescription = "Ferramentas" }) {
+                if (onAI != null) TextButton(onClick = { toolsOpen = true }, modifier = Modifier.size(48.dp).semantics { contentDescription = "Ferramentas" }) {
                     Text("+", fontSize = 25.sp, color = palette.muted)
                 }
                 TextButton(onClick = onVoice, enabled = !listening) {
@@ -101,7 +101,7 @@ internal fun AtlasComposer(
         ModalBottomSheet(onDismissRequest = { toolsOpen = false }) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
                 Text("Ferramentas", color = palette.text, fontSize = 21.sp)
-                TextButton(onClick = { toolsOpen = false; onAI() }) {
+                if (onAI != null) TextButton(enabled = enabled, onClick = { toolsOpen = false; onAI() }) {
                     Text("Planejar ação com ASTRA", color = palette.text)
                 }
                 Text("Anexos e pesquisa online indisponíveis.", color = palette.muted)

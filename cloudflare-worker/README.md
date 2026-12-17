@@ -26,8 +26,9 @@ Execute `node --test tests/*.test.mjs` no diretório `cloudflare-worker/`. Os te
 
 ## Segurança e operação
 - É obrigatório o cabeçalho `Authorization: Bearer <token>`; o token deve ser armazenado somente como Secret na Cloudflare e em memória do Android.
-- Apenas `POST /v1/plan` com JSON exato `{ "command": "texto" }` é aceito.
-- Saídas são filtradas para as únicas ações `open_app` ou `none` e limitadas aos campos `action`, `app_name`, `reason`.
+- As duas rotas aceitam apenas POST com JSON exato `{ "command": "texto" }`. A rota `/v1/plan` aceita até 240 caracteres em uma linha. A rota `/v1/chat` aceita até 1.800 caracteres e devolve `{ "answer": "texto" }`, sem executar ações ou guardar histórico. Um Worker publicado antes da 0.7 precisa ser atualizado para conversar.
+- HTTP 429 sinaliza limitação quando identificável. HTTP 503 cobre indisponibilidade ou cota sem sinal explícito. O código não habilita faturamento nem identifica o plano da conta.
+- Saídas de planejamento são filtradas para as únicas ações `open_app` ou `none` e limitadas aos campos `action`, `app_name`, `reason`.
 - A IA NÃO abre aplicativos. O Android exige confirmação da proposta, escolha e confirmação final para abrir.
 - Resposta inesperada, falha de rede ou franquia excedida resultam em erro; nenhuma ação é executada.
 - Rate limiting simples por instância é apenas proteção adicional. A cota da Cloudflare é o bloqueio definitivo de consumo do plano gratuito.

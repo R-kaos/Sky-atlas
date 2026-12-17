@@ -3,9 +3,9 @@
 ## Integração contínua
 O fluxo `.github/workflows/android-ci.yml` é executado em pushes na branch `main`, pull requests e disparos manuais.
 
-Ele instala JDK 17, SDK Android 35, Gradle 8.10.2, executa `core:testDebugUnitTest` e compila `app:assembleDebug`.
+Ele usa JDK 17, SDK Android 35 e Gradle 8.10.2 para testar o Worker, o core e o app, e gerar o APK. Jobs separados executam `:app:connectedDebugAndroidTest` nos emuladores das APIs 33, 34 e 35. Confira cada resultado.
 
-Quando tudo passa, o APK **de depuração** aparece no GitHub Actions como artefato `atlas-sky-debug-apk`. Ele **não** é uma versão de produção nem contém recursos de IA, captura de vídeo ou controle do sistema.
+Quando tudo passa, o APK **de depuração** aparece no GitHub Actions como artefato `atlas-sky-debug-apk`. É uma versão de teste. Captura e voz precisam de consentimento. Não contém tokens de gateway.
 
 ## Como baixar o APK
 1. Entre em **Actions** no repositório.
@@ -19,7 +19,8 @@ Para instalação em dispositivos reais, verifique a origem do APK, as permissõ
 Abra a raiz do projeto no Android Studio com JDK 17 e SDK 35 instalados. O repositório ainda **não tem Gradle Wrapper**; o CI instala Gradle 8.10.2 explicitamente. Em um terminal com Gradle 8.10.2 disponível:
 
 ```sh
-gradle :core:testDebugUnitTest :app:assembleDebug
+node --test cloudflare-worker/tests/*.test.mjs
+gradle :core:testDebugUnitTest :app:testDebugUnitTest :app:assembleDebug
 ```
 
 A geração e versionamento seguro do wrapper ficam para uma próxima alteração. Não faça commit de binários desconhecidos.

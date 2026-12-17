@@ -15,6 +15,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.graphics.PixelFormat
+import android.graphics.drawable.Icon
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.media.ImageReader
@@ -338,11 +339,14 @@ class ScreenCaptureService : Service() {
             .setContentText("Analisando alterações da tela localmente. Toque para abrir.")
             .setContentIntent(openAction)
             .setOngoing(true)
+            .apply {
+                if (Build.VERSION.SDK_INT >= 31) setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
+            }
             .addAction(Notification.Action.Builder(
-                android.R.drawable.ic_media_pause, "Parar visão", stopAction
+                Icon.createWithResource(this, android.R.drawable.ic_media_pause), "Parar visão", stopAction
             ).build())
             .addAction(Notification.Action.Builder(
-                android.R.drawable.ic_menu_search, "Ler em 5 s", readAction
+                Icon.createWithResource(this, android.R.drawable.ic_menu_search), "Ler em 5 s", readAction
             ).build())
             .build()
     }

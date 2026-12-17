@@ -29,29 +29,34 @@ internal class VisionAnalyzer {
                 }
                 bitmap.setPixels(row, 0, image.width, 0, y, image.width, 1)
             }
-            engine.process(InputImage.fromBitmap(bitmap, 0)).addOnCompleteListener { task ->
-                try {
-                    if (!task.isSuccessful) {
-                        done(null, "O leitor local não conseguiu analisar este quadro.")
-                    } else {
-                        val lines = task.result.textBlocks.flatMap { it.lines }.mapNotNull { line ->
-                            val bounds = line.boundingBox ?: return@mapNotNull null
-                            Label(line.text, bounds.exactCenterX() / bitmap.width, bounds.exactCenterY() / bitmap.height)
-                        }
-                        val reading = ScreenReading.from(lines)
-                        when {
-                            reading == null -> done(null, "Possível tela de autenticação. Leitura descartada.")
-                            reading.labels.isEmpty() -> done(null, "Nenhum texto legível neste quadro.")
-                            else -> done(reading, "Leitura pronta · disponível por 45 s")
-                        }
-                    }
-                } finally {
-                    bitmap.recycle()
-                }
-            }
+            recognize(bitmap, done)
         } catch (e: RuntimeException) {
             bitmap.recycle()
             throw e
+        }
+    }
+
+    /** Takes ownership of the bitmap, including for synthetic Android tests. */
+    internal fun recognize(bitmap: Bitmap, done: (ScreenReading?, String) -> Unit) {
+        engine.process(InputImage.fromBitmap(bitmap, 0)).addOnCompleteListener { task ->
+            try {
+                if (!task.isSuccessful) {
+                    done(null, "O leitor local não conseguiu analisar este quadro.")
+                } else {
+                    val lines = task.result.textBlocks.flatMap { it.lines }.mapNotNull { line ->
+                        val bounds = line.boundingBox ?: return@mapNotNull null
+                        Label(line.text, bounds.exactCenterX() / bitmap.width, bounds.exactCenterY() / bitmap.height)
+                    }
+                    val reading = ScreenReading.from(lines)
+                    when {
+                        reading == null -> done(null, "Possível tela de autenticação. Leitura descartada.")
+                        reading.labels.isEmpty() -> done(null, "Nenhum texto legível neste quadro.")
+                        else -> done(reading, "Leitura pronta · disponível por 45 s")
+                    }
+                }
+            } finally {
+                bitmap.recycle()
+            }
         }
     }
 

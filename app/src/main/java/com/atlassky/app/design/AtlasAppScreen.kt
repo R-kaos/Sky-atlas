@@ -19,6 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -27,8 +28,6 @@ import com.atlassky.app.apps.AppLaunchDialogs
 import com.atlassky.app.vision.ScreenCaptureService
 import com.atlassky.app.vision.VisionPhase
 import com.atlassky.app.vision.VisionSession
-import com.atlassky.core.AssistantCommand
-import com.atlassky.core.AtlasSection
 import com.atlassky.core.*
 import com.atlassky.app.ai.Review
 import com.atlassky.app.voice.VoiceController
@@ -72,6 +71,7 @@ internal fun AtlasAppScreen(
         val sessions = conversation.sessions
         val library = conversation.library
         var nextId by conversation::nextId
+        val focus = LocalFocusManager.current
         val voice = remember { VoiceController(context.applicationContext) }
         DisposableEffect(voice) {
             val lifecycle = (context as LifecycleOwner).lifecycle
@@ -91,6 +91,16 @@ internal fun AtlasAppScreen(
         var showReading by remember { mutableStateOf(false) }
         var target by remember { mutableStateOf<String?>(null) }
         var readConsent by remember { mutableStateOf(false) }
+        var captureNotice by remember { mutableStateOf(false) }
+        if (captureNotice) AlertDialog(
+            onDismissRequest = { captureNotice = false },
+            title = { Text("Compartilhar a tela?") },
+            text = { Text("Prefira compartilhar um app. O Atlas mede mudanças enquanto a visão estiver ativa. Ler em 5 s processa um quadro no aparelho com ML Kit, que pode coletar métricas técnicas. Evite telas privadas e de autenticação. Use PARAR aqui ou na notificação.") },
+            confirmButton = { Button(onClick = { captureNotice = false; onStartVision() }) {
+                Text("Continuar no Android")
+            } },
+            dismissButton = { TextButton(onClick = { captureNotice = false }) { Text("Cancelar") } }
+        )
         LaunchedEffect(vision.reading, vision.phase) {
             if (vision.reading == null) showReading = false
             if (vision.phase != VisionPhase.ACTIVE) readConsent = false
@@ -146,6 +156,7 @@ internal fun AtlasAppScreen(
         fun send(plan: Boolean = false) {
             val message = draft.trim()
             if (message.isBlank() || aiCommand != null || requestedApp != null) return
+            focus.clearFocus()
             voice.stop()
             lines.add(AtlasChatLine(nextId++, true, message))
             draft = ""
@@ -172,7 +183,7 @@ internal fun AtlasAppScreen(
                     is AssistantCommand.OpenApplication -> requestedApp = action.name
                     AssistantCommand.AnalyzeScreen -> {
                         mode = AssistantMode.VISION
-                        onStartVision()
+                        if (vision.phase == VisionPhase.IDLE) captureNotice = true
                     }
                     AssistantCommand.FindFiles -> addResponse("Busca de arquivos indisponível. Nenhum arquivo foi acessado.")
                     is AssistantCommand.SearchWeb -> addResponse("Pesquisa online indisponível. Nenhuma consulta foi enviada.")
@@ -209,7 +220,9 @@ internal fun AtlasAppScreen(
                             Text(if (vision.phase == VisionPhase.ACTIVE) "Observando · tela compartilhada" else vision.message, color = palette.text,
                                 fontSize = 12.sp,
                                 modifier = Modifier.weight(1f), maxLines = 2)
-                            TextButton(onClick = onStopVision) { Text("PARAR") }
+                            TextButton(onClick = onStopVision, enabled = vision.phase != VisionPhase.STOPPING) {
+                                Text("PARAR")
+                            }
                         }
                     }
                     if (voice.activity.isNotEmpty()) Row(Modifier.fillMaxWidth().background(palette.raised)
@@ -221,11 +234,9 @@ internal fun AtlasAppScreen(
                         AssistantControls(mode, palette, voice.activity.isEmpty()) { mode = it; status = "" }
                         when (mode) {
                             AssistantMode.CHAT -> Unit
-                            AssistantMode.COPILOT -> TextButton(onClick = { draft = "Abrir " }) {
-                                Text("Abrir aplicativo · exige confirmação")
-                            }
+                            AssistantMode.COPILOT -> Unit
                             AssistantMode.VISION -> if (vision.phase == VisionPhase.IDLE) {
-                                TextButton(onClick = onStartVision) { Text("Compartilhar tela com autorização") }
+                                TextButton(onClick = { captureNotice = true }) { Text("Compartilhar tela com autorização") }
                                 Text(vision.message, color = palette.muted, fontSize = 12.sp,
                                     modifier = Modifier.padding(horizontal = 16.dp))
                             } else if (vision.phase == VisionPhase.ACTIVE) {
@@ -260,7 +271,7 @@ internal fun AtlasAppScreen(
                     ) { section ->
                         when (section) {
                             AtlasSection.ATLAS -> AtlasConversationPage(
-                                lines, wide, palette, onSuggestion = { draft = it },
+                                lines, mode, wide, palette, onSuggestion = { draft = it },
                                 onSpeak = { text -> voice.speak(text) { status = it } },
                                 onSave = { message ->
                                     if (library.none { it.text == message }) {
@@ -289,7 +300,7 @@ internal fun AtlasAppScreen(
                                 onClear = { clearDialog = true },
                                 onAbout = { aboutDialog = true },
                                 vision = vision,
-                                onStartVision = onStartVision,
+                                onStartVision = { captureNotice = true },
                                 onStopVision = onStopVision)
                         }
                     }
@@ -310,7 +321,7 @@ internal fun AtlasAppScreen(
                         },
                         listening = voice.activity.isNotEmpty(),
                         onVoice = { microphone.launch(android.Manifest.permission.RECORD_AUDIO) },
-                        onAI = { send(plan = true) })
+                        onAI = if (mode == AssistantMode.VISION) null else ({ send(plan = true) }))
                     if (!wide && !keyboardVisible) AtlasGlassDock(
                         palette, page, reduceMotion,
                         onNavigate = { page = it },
