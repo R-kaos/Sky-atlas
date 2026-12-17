@@ -6,6 +6,8 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -181,6 +183,24 @@ fun AtlasGlassDock(
 ) {
     BoxWithConstraints(
         modifier = modifier.fillMaxWidth().height(67.dp)
+            .pointerInput(active) {
+                var lastX: Float? = null
+                detectHorizontalDragGestures(
+                    onHorizontalDrag = { change, _ ->
+                        lastX = change.position.x
+                        change.consume()
+                    },
+                    onDragEnd = {
+                        val x = lastX
+                        if (x != null) {
+                            val idx = (x / (size.width / 4f)).toInt().coerceIn(0, 3)
+                            onNavigate(AtlasSection.entries[idx])
+                        }
+                        lastX = null
+                    },
+                    onDragCancel = { lastX = null }
+                )
+            }
             .shadow(8.dp, RoundedCornerShape(36.dp))
             .clip(RoundedCornerShape(36.dp))
             .background(palette.glass)
