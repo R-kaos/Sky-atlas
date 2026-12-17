@@ -3,7 +3,7 @@
 Assistente Android multimodal, desenvolvido em Kotlin e Jetpack Compose.
 
 ## Estado atual
-**0.3.0 — visão contínua + abertura supervisionada de aplicativos.** O usuário pode autorizar a captura de tela e acompanhar alterações locais. Agora o ATLAS também consulta aplicativos com entrada no launcher, pesquisa por nome e abre o aplicativo escolhido **somente após confirmação explícita**. Não controla interfaces externas, não transmite vídeo nem usa modelos de IA nesta versão.
+**0.4.0 — planejador de IA supervisionado.** O app mantém a visão contínua local e a abertura confirmada de aplicativos. Agora permite enviar, mediante prévia e autorização, comandos textuais a um **gateway HTTPS privado** que usa Structured Outputs da OpenAI Responses API para sugerir somente a abertura de um aplicativo. Nenhum app é aberto por decisão exclusiva da IA. Para ter respostas reais, ainda é necessário implantar e configurar o gateway no servidor; o APK não inclui chave de API nem um servidor funcionando.
 
 ## Começar
 1. Abra este repositório no Android Studio.
@@ -47,3 +47,8 @@ Veja [docs/VISION_V0_2.md](docs/VISION_V0_2.md) para limitações, privacidade e
 O catálogo usa `PackageManager` com visibilidade limitada a apps que anunciam uma atividade LAUNCHER. Não requer `QUERY_ALL_PACKAGES`.
 
 Leia [docs/APP_LAUNCHER_V0_3.md](docs/APP_LAUNCHER_V0_3.md) para especificações, limitações e testes em aparelho real.
+
+## Conexão de IA opcional
+Os comandos conhecidos continuam locais. Para frases naturais, configure **Configurações → Configurar servidor de IA (HTTPS)**, digite um texto e revise o pedido de envio. A IA propõe um aplicativo, mas você escolhe e confirma a abertura no Android. O app não envia tela, lista de apps nem arquivos.
+
+O backend de referência (Python padrão, com autenticação) está em `backend/`. **Não está implantado.** Siga [docs/AI_GATEWAY_V0_4.md](docs/AI_GATEWAY_V0_4.md) para ativar o modelo e entender as limitações de segurança.

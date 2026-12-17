@@ -45,3 +45,12 @@ Construir um assistente multimodal Android com processamento visual contínuo e 
 - Se houver mais de um nome correspondente, apresentar os candidatos e seus pacotes para escolha.
 - Se não houver resultados, se o usuário cancelar ou se o sistema bloquear, nenhuma abertura deve ser forçada.
 - Não usar `QUERY_ALL_PACKAGES`, serviços de acessibilidade ou root para localizar e abrir apps nesta fase.
+
+## Planejador de IA v0.4
+- Nunca colocar OPENAI_API_KEY no APK, gradle.properties, repositório ou corpo de respostas do ChatGPT.
+- Toda consulta de modelo deve ocorrer via HTTPS, servidor autenticado e com token fornecido pelo usuário e armazenado apenas em memória na v0.4.
+- O pedido remoto envia somente texto após consentimento específico por solicitação; nenhum frame de vídeo, lista de apps, áudio ou arquivo é enviado.
+- A saída da IA é apenas proposta (open_app ou none), com validação estrutural tanto no backend quanto no cliente.
+- Exigir revisão da proposta, busca local do app e confirmação final separada antes de startActivity.
+- Em erros, servidor desligado ou ausência de credenciais, manter comandos offline e nunca simular resposta de IA real.
+- Não considerar gateway implantado sem infraestrutura e credenciais fornecidas, nem afirmar teste end-to-end sem chamada real autenticada.

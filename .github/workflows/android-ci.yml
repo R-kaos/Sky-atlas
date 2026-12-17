@@ -41,6 +41,11 @@ jobs:
         with:
           gradle-version: '8.10.2'
 
+      - name: Check private AI gateway tests
+        env:
+          PYTHONPATH: backend
+        run: python3 -m unittest discover -s backend/tests -v
+
       - name: Test core and build debug APK
         run: gradle --no-daemon --stacktrace :core:testDebugUnitTest :app:testDebugUnitTest :app:assembleDebug
 

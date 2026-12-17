@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.atlassky.app.ai.AiPlannerFeature
 import com.atlassky.app.apps.AppLaunchDialogs
 import com.atlassky.app.vision.ScreenCaptureService
 import com.atlassky.app.vision.VisionPhase
@@ -124,6 +125,8 @@ private fun AtlasScreen(onStartVision: () -> Unit, onStopVision: () -> Unit) {
     var result by remember { mutableStateOf("Aguardando seu comando.") }
     var tab by remember { mutableIntStateOf(0) }
     var requestedApp by remember { mutableStateOf<String?>(null) }
+    var aiSettingsOpen by remember { mutableStateOf(false) }
+    var aiCommandToReview by remember { mutableStateOf<String?>(null) }
     val vision by VisionSession.state.collectAsState()
 
     fun handleCommand(command: AssistantCommand) {
@@ -161,7 +164,7 @@ private fun AtlasScreen(onStartVision: () -> Unit, onStopVision: () -> Unit) {
                         Text("Como posso ajudar?", color = TextColor,
                             fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(8.dp))
-                        Text("ATLAS SKY 0.3 · visão e aplicativos", color = Accent)
+                        Text("ATLAS SKY 0.4 · IA supervisionada", color = Accent)
                         Spacer(Modifier.height(14.dp))
                         Text("Visão da tela", color = TextColor,
                             fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
@@ -225,10 +228,21 @@ private fun AtlasScreen(onStartVision: () -> Unit, onStopVision: () -> Unit) {
                         Text("A visão só começa após consentimento explícito do Android.",
                             color = TextColor)
                         Spacer(Modifier.height(10.dp))
-                        Text("Nenhum pixel é salvo, transmitido ou entregue a modelos de IA nesta versão. " +
-                            "Se as notificações estiverem bloqueadas, use Parar captura dentro do app " +
-                            "ou o indicador de compartilhamento do sistema.",
+                        Text("A IA recebe somente o texto explicitamente autorizado. " +
+                            "A captura de tela continua sendo local; quadros e nomes de apps instalados " +
+                            "não são enviados ao servidor.",
                             color = TextColor)
+                        Spacer(Modifier.height(14.dp))
+                        Button(
+                            onClick = { aiSettingsOpen = true },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Configurar servidor de IA (HTTPS)") }
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "A URL e o token de acesso ficam apenas na memória desta sessão. " +
+                            "A chave da OpenAI nunca deve ser colocada no aplicativo.",
+                            color = TextColor, fontSize = 12.sp
+                        )
                     }
                 }
             }
@@ -239,14 +253,43 @@ private fun AtlasScreen(onStartVision: () -> Unit, onStopVision: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(), singleLine = true)
             Spacer(Modifier.height(8.dp))
             Button(onClick = {
-                handleCommand(CommandRouter.parse(input))
+                val text = input.trim()
+                if (text.isBlank()) {
+                    result = "Escreva um comando primeiro."
+                } else {
+                    val parsed = CommandRouter.parse(text)
+                    if (parsed == AssistantCommand.Help) {
+                        aiCommandToReview = text
+                    } else {
+                        handleCommand(parsed)
+                    }
+                }
                 input = ""
             }, modifier = Modifier.fillMaxWidth()) { Text("Enviar comando") }
+            Spacer(Modifier.height(8.dp))
+            TextButton(onClick = {
+                if (input.isBlank()) {
+                    result = "Escreva um comando para a IA interpretar."
+                } else {
+                    aiCommandToReview = input.trim()
+                    input = ""
+                }
+            }, modifier = Modifier.fillMaxWidth()) {
+                Text("Interpretar com IA (envio autorizado)")
+            }
         }
         AppLaunchDialogs(
             requestedQuery = requestedApp,
             onQueryConsumed = { requestedApp = null },
             onMessage = { result = it }
+        )
+        AiPlannerFeature(
+            showConfiguration = aiSettingsOpen,
+            onCloseConfiguration = { aiSettingsOpen = false },
+            commandToReview = aiCommandToReview,
+            onCommandConsumed = { aiCommandToReview = null },
+            onAppProposal = { requestedApp = it },
+            onStatus = { result = it }
         )
     }
 }
@@ -265,5 +308,5 @@ private fun describe(command: AssistantCommand): String = when (command) {
     AssistantCommand.FindFiles -> "Acesso a arquivos ainda não implementado."
     is AssistantCommand.SearchWeb -> "Pesquisa: " + command.query +
         ". Integração ainda não implementada."
-    AssistantCommand.Help -> "Experimente: analisar tela ou pesquisar xadrez."
+    AssistantCommand.Help -> "Escreva um pedido natural para a IA ou configure o servidor."
 }
