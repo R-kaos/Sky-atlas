@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -69,7 +71,7 @@ fun AtlasHeader(
         horizontalArrangement = Arrangement.spacedBy(if (wide) 10.dp else 5.dp)
     ) {
         if (!wide) {
-            TextButton(onClick = onMenu, modifier = Modifier.size(48.dp)) {
+            TextButton(onClick = onMenu, modifier = Modifier.size(48.dp).semantics { contentDescription = "Menu" }) {
                 Text("☰", color = palette.muted, fontSize = 22.sp)
             }
             AtlasBrandMark(color = palette.accent, size = 28.dp)
@@ -84,7 +86,7 @@ fun AtlasHeader(
             Text(if (wide) "Atlas Auto ⌄" else "Auto ⌄", color = palette.muted, fontSize = 12.sp)
         }
         Spacer(Modifier.weight(1f))
-        TextButton(onClick = onNew, modifier = Modifier.size(48.dp)) {
+        TextButton(onClick = onNew, modifier = Modifier.size(48.dp).semantics { contentDescription = "Nova conversa" }) {
             Text("✎", fontSize = 23.sp, color = palette.muted)
         }
     }
@@ -181,6 +183,7 @@ fun AtlasGlassDock(
     onNavigate: (AtlasSection) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var drag by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Float?>(null) }
     BoxWithConstraints(
         modifier = modifier.fillMaxWidth().height(67.dp)
             .pointerInput(active) {
@@ -188,6 +191,7 @@ fun AtlasGlassDock(
                 detectHorizontalDragGestures(
                     onHorizontalDrag = { change, _ ->
                         lastX = change.position.x
+                        if (!reduceMotion) drag = (change.position.x / size.width * 4f - .5f).coerceIn(0f, 3f)
                         change.consume()
                     },
                     onDragEnd = {
@@ -196,9 +200,10 @@ fun AtlasGlassDock(
                             val idx = (x / (size.width / 4f)).toInt().coerceIn(0, 3)
                             onNavigate(AtlasSection.entries[idx])
                         }
+                        drag = null
                         lastX = null
                     },
-                    onDragCancel = { lastX = null }
+                    onDragCancel = { drag = null; lastX = null }
                 )
             }
             .shadow(8.dp, RoundedCornerShape(36.dp))
@@ -207,11 +212,11 @@ fun AtlasGlassDock(
             .border(1.dp, palette.accent.copy(alpha = .24f), RoundedCornerShape(36.dp))
     ) {
         val widthOfItem = (maxWidth - 10.dp) / 4
-        val destination = widthOfItem * active.ordinal
+        val destination = widthOfItem * (drag ?: active.ordinal.toFloat())
         val movement by animateDpAsState(
             targetValue = destination,
             animationSpec = tween(
-                durationMillis = if (reduceMotion) 0 else AtlasVisualGeometry.NAV_DURATION_MS,
+                durationMillis = if (reduceMotion || drag != null) 0 else AtlasVisualGeometry.NAV_DURATION_MS,
                 easing = opticalEasing
             ),
             label = "Atlas dock lens position"

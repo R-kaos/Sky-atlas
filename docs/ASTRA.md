@@ -28,3 +28,4 @@ Sem backup ou cleartext. Manter tokens voláteis, origem e texto visíveis por s
 - com.google.mlkit:text-recognition:16.0.1 (termos do Google ML Kit, modelo latino embarcado). OCR pontual em dispositivo, sem API paga ou download de modelo na sessão. [Termos](https://developers.google.com/ml-kit/terms) e [dados de diagnóstico do SDK](https://developers.google.com/ml-kit/android-data-disclosure). O SDK pode coletar métricas técnicas. Não enviar imagens ou texto reconhecido ao Worker.
 - androidx.test:runner:1.6.2, androidx.test.ext:junit:1.2.1 (Apache 2.0) para testes de instrumentação Android de ciclo de vida e permissões. JUnit 4.13.2 (EPL 1.0) já usado no core.
 - Reconhecimento e síntese por APIs Android, sem SDK de voz externo. Restringir a motores locais disponíveis e pedir RECORD_AUDIO somente por gesto.
+- androidx.compose.ui:ui-test-junit4 (Compose BOM 2025.02.00, Apache 2.0) apenas para testar a UI nativa em instrumentação.
