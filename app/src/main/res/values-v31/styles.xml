@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.AtlasSky" parent="android:style/Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">#000000</item>
-        <item name="android:statusBarColor">#000000</item>
-        <item name="android:navigationBarColor">#000000</item>
+        <item name="android:windowBackground">#141918</item>
+        <item name="android:statusBarColor">#141918</item>
+        <item name="android:navigationBarColor">#141918</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowSplashScreenBackground">#000000</item>
+        <item name="android:windowSplashScreenBackground">#141918</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/atlas_splash_blank</item>
     </style>
 </resources>
