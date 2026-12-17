@@ -45,7 +45,7 @@ fun AtlasAppScreen(
     var themeSetting by remember { mutableStateOf(AtlasPreferences.getTheme(context)) }
     var reduceMotion by remember { mutableStateOf(AtlasPreferences.reduceMotion(context)) }
 
-    AtlasTheme(themeSetting) { palette ->
+    AtlasTheme(themeSetting, reduceMotion) { palette ->
         var page by remember { mutableStateOf(AtlasSection.ATLAS) }
         var drawerOpen by remember { mutableStateOf(false) }
         var modelDialog by remember { mutableStateOf(false) }
@@ -145,14 +145,16 @@ fun AtlasAppScreen(
                             TextButton(onClick = onStopVision) { Text("Parar captura") }
                         }
                     }
+                    val arrivePx = with(LocalDensity.current) { 8.dp.roundToPx() }
+                    val exitPx = with(LocalDensity.current) { 6.dp.roundToPx() }
                     AnimatedContent(
                         targetState = page,
                         transitionSpec = {
                             val duration = if (reduceMotion) 0 else 320
                             (fadeIn(tween(duration)) +
-                                slideInVertically(tween(duration)) { 8.dp.roundToPx() })
+                                slideInVertically(tween(duration)) { arrivePx })
                                 .togetherWith(fadeOut(tween(duration / 2)) +
-                                    slideOutVertically(tween(duration / 2)) { -6.dp.roundToPx() })
+                                    slideOutVertically(tween(duration / 2)) { -exitPx })
                         },
                         label = "Atlas page transition",
                         modifier = Modifier.weight(1f)
