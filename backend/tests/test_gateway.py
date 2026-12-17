@@ -89,5 +89,67 @@ class ProviderTests(unittest.TestCase):
             call_openai("execute", api_key="dummy", model="test-model")
 
 
+
+class GatewayHttpTests(unittest.TestCase):
+    def setUp(self):
+        import threading
+        from http.server import ThreadingHTTPServer
+        from atlas_planner.server import PlannerHandler
+        PlannerHandler.token = "x" * 40
+        PlannerHandler.api_key = "test-key"
+        PlannerHandler.model = "test-model"
+        PlannerHandler.limiter = RateLimiter(limit=12)
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), PlannerHandler)
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join(timeout=5)
+
+    def request(self, payload, token="x" * 40):
+        from urllib.request import Request, urlopen
+        from urllib.error import HTTPError
+        data = json.dumps(payload).encode("utf-8")
+        url = "http://127.0.0.1:" + str(self.server.server_port) + "/v1/plan"
+        request = Request(url, data=data, method="POST", headers={
+            "Authorization": "Bearer " + token,
+            "Content-Type": "application/json",
+        })
+        try:
+            with urlopen(request, timeout=3) as result:
+                return result.status, json.loads(result.read())
+        except HTTPError as error:
+            return error.code, json.loads(error.read())
+
+    @patch("atlas_planner.server.call_openai")
+    def test_invalid_token_never_calls_openai(self, model):
+        status, body = self.request({"command": "abra Chess.com"}, token="invalid")
+        self.assertEqual(status, 401)
+        model.assert_not_called()
+
+    @patch("atlas_planner.server.call_openai")
+    def test_authenticated_command_returns_plan_only(self, model):
+        model.return_value = {"action": "open_app", "app_name": "Chess.com", "reason": "Pedido."}
+        status, body = self.request({"command": "abra Chess.com"})
+        self.assertEqual(status, 200)
+        self.assertEqual(body["app_name"], "Chess.com")
+        model.assert_called_once()
+        self.assertEqual(model.call_args.args[0], "abra Chess.com")
+
+    @patch("atlas_planner.server.call_openai")
+    def test_extra_request_fields_are_rejected(self, model):
+        status, body = self.request({"command": "abra Chess.com", "screenshot": "private"})
+        self.assertEqual(status, 400)
+        model.assert_not_called()
+
+    @patch("atlas_planner.server.call_openai")
+    def test_overlong_command_rejected(self, model):
+        status, body = self.request({"command": "a" * 300})
+        self.assertEqual(status, 400)
+        model.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()
