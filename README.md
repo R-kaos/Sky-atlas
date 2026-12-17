@@ -3,7 +3,7 @@
 Assistente Android multimodal, desenvolvido em Kotlin e Jetpack Compose.
 
 ## Estado atual
-**0.2.0 — visão contínua local.** O usuário autoriza a captura de tela no Android; um serviço de primeiro plano recebe quadros continuamente e calcula alterações de luminância até 8 vezes por segundo. A versão atual **não** reconhece objetos nem conecta modelos de IA, controla outros aplicativos ou envia vídeos à rede.
+**0.3.0 — visão contínua + abertura supervisionada de aplicativos.** O usuário pode autorizar a captura de tela e acompanhar alterações locais. Agora o ATLAS também consulta aplicativos com entrada no launcher, pesquisa por nome e abre o aplicativo escolhido **somente após confirmação explícita**. Não controla interfaces externas, não transmite vídeo nem usa modelos de IA nesta versão.
 
 ## Começar
 1. Abra este repositório no Android Studio.
@@ -16,7 +16,7 @@ Assistente Android multimodal, desenvolvido em Kotlin e Jetpack Compose.
 - Indicador visível de sessão e botão de parada.
 - Nenhum segredo embutido no APK ou repositório.
 - Sem automação oculta, bypass de permissões ou coleta de credenciais.
-- Análise **semântica** por IA, voz, controle de outros apps e transmissão de vídeo são **etapas futuras**. A captura de quadros e a análise local de mudanças estão implementadas.
+- Análise **semântica** por IA, voz, interação dentro de outros apps e transmissão de vídeo são **etapas futuras**. A captura de quadros e a análise local de mudanças estão implementadas.
 
 ## Arquitetura
 `app`: interface e ciclo de vida Android.
@@ -37,3 +37,13 @@ O [GitHub Actions](https://github.com/R-kaos/Sky-atlas/actions) executa testes e
 5. Toque **PARAR CAPTURA** ou **Parar visão** na notificação.
 
 Veja [docs/VISION_V0_2.md](docs/VISION_V0_2.md) para limitações, privacidade e testes em aparelho real.
+
+## Como abrir aplicativos
+1. Na tela **Início**, digite `abrir Chess.com` ou toque em **Abrir aplicativo** e complete o comando.
+2. Se houver vários resultados, escolha o aplicativo correto.
+3. Confira o nome e o pacote exibidos e toque **Abrir aplicativo** para confirmar.
+4. Se não quiser abrir, toque em **Cancelar**. Nenhum app será aberto automaticamente.
+
+O catálogo usa `PackageManager` com visibilidade limitada a apps que anunciam uma atividade LAUNCHER. Não requer `QUERY_ALL_PACKAGES`.
+
+Leia [docs/APP_LAUNCHER_V0_3.md](docs/APP_LAUNCHER_V0_3.md) para especificações, limitações e testes em aparelho real.
