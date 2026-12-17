@@ -62,3 +62,11 @@ Construir um assistente multimodal Android com processamento visual contínuo e 
 - Ao esgotar a franquia diária, a IA de nuvem falha fechada; roteamento local permanece disponível. Nunca prometermos IA ilimitada com custo zero.
 - O provedor pago Python/OpenAI da v0.4 está descontinuado e não deve ser reintroduzido como dependência obrigatória.
 - Manter validação da resposta de IA, consentimento para cada texto e confirmação antes de abrir aplicativos.
+
+## Identidade e abertura v0.5
+- Manter o símbolo orbital A, pontos estelares formando um globo inferior e uma estrela que desenha o A antes da transição azul/negro.
+- Gerar animação no aparelho via Compose Canvas; não exigir arquivos de fontes externos, internet, vídeos ou serviços pagos.
+- Oferecer botão Pular e respeitar preferência do sistema por animação reduzida/desligada.
+- Não reiniciar a intro ao recriar a Activity, não interferir no MediaProjection nem no gateway de IA.
+- Qualquer conclusão de animação deve entregar uma interface funcional, não apenas uma simulação de tela.
+- Exigir teste de UI em Android real antes de afirmar qualidade visual/performance verificada.
