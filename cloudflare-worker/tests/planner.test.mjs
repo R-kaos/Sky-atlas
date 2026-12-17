@@ -3,10 +3,16 @@ import assert from "node:assert/strict";
 import worker, { validatePlan } from "../src/index.mjs";
 
 const origin = "https://atlas-sky-free-ai.example.workers.dev/v1/plan";
-const env = (model = { response: { action: "open_app", app_name: "Chess.com", reason: "Pedido." } }) => ({
-  ATLAS_CLIENT_TOKEN: "a".repeat(40),
-  AI: { run: async (_id, req) => { model.lastRequest = req; return model; } }
-});
+const env = (model = { response: { action: "open_app", app_name: "Chess.com", reason: "Pedido." } }) => {
+  const ai = {
+    lastRequest: null,
+    run: async (_id, req) => {
+      ai.lastRequest = req;
+      return model;
+    }
+  };
+  return { ATLAS_CLIENT_TOKEN: "a".repeat(40), AI: ai };
+};
 const req = (payload = { command: "Você pode abrir Chess.com?" }, token = "a".repeat(40)) =>
   new Request(origin, {
     method: "POST",
