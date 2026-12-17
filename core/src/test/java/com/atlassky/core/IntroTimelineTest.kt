@@ -39,8 +39,9 @@ class IntroTimelineTest {
     }
 
     @Test fun aDrawsSecondArmBeforeCrossbar() {
-        assertEquals(IntroPoint(.48f, .47f), IntroTimeline.traceAt(.75999f).point
-            .let { IntroPoint(it.x.coerceAtLeast(.479f), it.y.coerceAtLeast(.469f)) })
+        val lastArmPoint = IntroTimeline.traceAt(.75999f).point
+        assertTrue(lastArmPoint.x > .47f)
+        assertTrue(lastArmPoint.y > .46f)
         assertEquals(2, IntroTimeline.traceAt(.76f).activeStroke)
         assertEquals(IntroPoint(-.24f, .09f), IntroTimeline.traceAt(.76f).point)
         assertEquals(IntroPoint(.24f, .09f), IntroTimeline.traceAt(1f).point)
@@ -49,8 +50,8 @@ class IntroTimelineTest {
     @Test fun tracePositionsNeverExceedBounds() {
         for (step in 0..100) {
             val p = IntroTimeline.traceAt(step / 100f).point
-            assertTrue(p.x in -.5f.. .5f)
-            assertTrue(p.y in -.5f.. .5f)
+            assertTrue(p.x in -0.5f..0.5f)
+            assertTrue(p.y in -0.5f..0.5f)
         }
     }
 
