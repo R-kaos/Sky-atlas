@@ -42,7 +42,7 @@ jobs:
           gradle-version: '8.10.2'
 
       - name: Test core and build debug APK
-        run: gradle --no-daemon --stacktrace :core:testDebugUnitTest :app:assembleDebug
+        run: gradle --no-daemon --stacktrace :core:testDebugUnitTest :app:testDebugUnitTest :app:assembleDebug
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
