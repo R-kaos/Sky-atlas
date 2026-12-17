@@ -11,23 +11,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.atlassky.app.ai.AiPlannerFeature
-import com.atlassky.app.apps.AppLaunchDialogs
+import androidx.lifecycle.ViewModelProvider
+import com.atlassky.app.design.ConversationController
 import com.atlassky.app.intro.AtlasIntro
 import com.atlassky.app.design.AtlasAppScreen
 import com.atlassky.app.design.AtlasDark
@@ -40,14 +26,6 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import com.atlassky.app.vision.ScreenCaptureService
 import com.atlassky.app.vision.VisionPhase
 import com.atlassky.app.vision.VisionSession
-import com.atlassky.core.AssistantCommand
-import com.atlassky.core.CommandRouter
-
-private val Background = Color(0xFF101114)
-private val SurfaceColor = Color(0xFF202226)
-private val Accent = Color(0xFFA8BFFF)
-private val TextColor = Color(0xFFF5F5F7)
-
 class MainActivity : ComponentActivity() {
 
     private val captureConsentLauncher =
@@ -86,7 +64,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // On a cold launch show the cinematic; never restart it when Android
         // recreates the activity (rotation / process restoration).
-        val firstLaunch = savedInstanceState == null
+        val firstLaunch = savedInstanceState == null && VisionSession.state.value.phase == VisionPhase.IDLE
+        val conversation = ViewModelProvider(this)[ConversationController::class.java]
         setContent {
             var intro by remember {
                 mutableStateOf(if (firstLaunch) "identity" else "")
@@ -95,11 +74,14 @@ class MainActivity : ComponentActivity() {
                 // Keep the live app composed while replaying the brand animation.
                 // Existing screen-capture, launcher, and AI state are not recreated.
                 AtlasAppScreen(
+                    conversation = conversation,
                     onStartVision = ::requestVision,
                     onStopVision = ::stopVision,
                     onReplayIdentity = { intro = "identity" },
                     onReplayCosmic = { intro = "cosmic" }
                 )
+                val vision by VisionSession.state.collectAsState()
+                if (vision.phase != VisionPhase.IDLE) LaunchedEffect(Unit) { intro = "" }
                 when (intro) {
                     "identity" -> {
                         val preference = AtlasPreferences.getTheme(this@MainActivity)

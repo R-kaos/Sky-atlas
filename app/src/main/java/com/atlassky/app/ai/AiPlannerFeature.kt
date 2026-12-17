@@ -1,183 +1,188 @@
 package com.atlassky.app.ai
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import android.os.SystemClock
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import com.atlassky.core.AiAction
-import com.atlassky.core.AiPlan
-import com.atlassky.core.AiPlanPolicy
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.SecureFlagPolicy
+import com.atlassky.core.*
+import kotlinx.coroutines.*
 
-/**
- * No automatic cloud requests. Only user-selected text goes to their configured
- * HTTPS gateway, after a per-request preview and consent dialog. Settings are
- * deliberately held only in memory, cleared when the process exits.
- */
+internal data class Review(val task: RemoteTask, val text: String)
+
+private class Endpoint {
+    var address by mutableStateOf("")
+    var token by mutableStateOf("")
+    fun adapter(): AiGateway? {
+        if (!AiPlanPolicy.isValidGatewayOrigin(address) ||
+            token.length !in 32..250 || token.any { it.code !in 33..126 }) return null
+        return AiGateway(address.trim().trimEnd('/').lowercase(), token)
+    }
+}
+
 @Composable
-fun AiPlannerFeature(
+private fun EndpointFields(label: String, endpoint: Endpoint) {
+    Text(label)
+    OutlinedTextField(endpoint.address, { endpoint.address = it.take(250) },
+        label = { Text("Origem HTTPS do Worker") }, singleLine = true)
+    OutlinedTextField(endpoint.token, { endpoint.token = it.take(250) },
+        label = { Text("Token de acesso (32+ caracteres)") },
+        visualTransformation = PasswordVisualTransformation(), singleLine = true)
+    Spacer(Modifier.height(12.dp))
+}
+
+@Composable
+internal fun AiPlannerFeature(
     showConfiguration: Boolean,
     onCloseConfiguration: () -> Unit,
-    commandToReview: String?,
+    commandToReview: Review?,
     onCommandConsumed: () -> Unit,
     onAppProposal: (String) -> Unit,
     onStatus: (String) -> Unit
 ) {
-    var gatewayOrigin by remember { mutableStateOf("") }
-    var gatewayToken by remember { mutableStateOf("") }
-    var commandAwaitingConsent by remember { mutableStateOf<String?>(null) }
+    val router = remember { ProviderRouter(SystemClock::elapsedRealtime) }
+    var configured by remember { mutableStateOf(emptyList<AiGateway>()) }
     var proposedPlan by remember { mutableStateOf<AiPlan?>(null) }
-    var sending by remember { mutableStateOf(false) }
+    var job by remember { mutableStateOf<Job?>(null) }
+    var diagnostic by remember { mutableStateOf("Sem solicitações nesta sessão.") }
     val scope = rememberCoroutineScope()
-
-    LaunchedEffect(commandToReview) {
-        val incoming = commandToReview ?: return@LaunchedEffect
-        commandAwaitingConsent = incoming
-        onCommandConsumed()
-    }
+    val secure = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn)
 
     if (showConfiguration) {
+        val primary = remember { Endpoint() }
+        val backup = remember { Endpoint() }
+        var error by remember { mutableStateOf("") }
         AlertDialog(
+            properties = secure,
             onDismissRequest = onCloseConfiguration,
-            title = { Text("Conectar IA gratuita com segurança") },
+            title = { Text("ASTRA · Cloudflare Free") },
             text = {
-                Column(Modifier.heightIn(max = 430.dp).verticalScroll(rememberScrollState())) {
-                    Text(
-                        "Configure o endereço HTTPS do seu Cloudflare Worker no plano gratuito. " +
-                        "O token abaixo protege seu gateway. Ele e a URL permanecem só na memória desta sessão."
-                    )
-                    OutlinedTextField(
-                        value = gatewayOrigin, onValueChange = { gatewayOrigin = it.take(250) },
-                        label = { Text("Gateway HTTPS (seu endereço .workers.dev)") },
-                        modifier = Modifier.fillMaxWidth(), singleLine = true
-                    )
-                    OutlinedTextField(
-                        value = gatewayToken, onValueChange = { gatewayToken = it.take(250) },
-                        label = { Text("Token de acesso do servidor") },
-                        visualTransformation = PasswordVisualTransformation(),
-                        modifier = Modifier.fillMaxWidth(), singleLine = true
-                    )
-                    Text("Não coloque chaves de APIs de IA no aplicativo. Se a cota gratuita acabar, as solicitações falharão sem cobrança automática.")
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(diagnostic)
+                    configured.forEach { Text("${it.origin} · pausa ${router.waitSeconds(it.origin)} s") }
+                    Text("Use apenas gateways próprios sem faturamento. O Atlas não verifica seu plano. A configuração substitui a anterior e fica em memória até a recriação da tela.")
+                    EndpointFields("Principal", primary)
+                    EndpointFields("Reserva opcional · mesma API", backup)
+                    if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
+                    if (configured.isNotEmpty()) TextButton(onClick = {
+                        configured = emptyList()
+                        diagnostic = "Desconectado."
+                        onCloseConfiguration()
+                    }) { Text("Desconectar") }
                 }
             },
-            confirmButton = {
-                Button(onClick = {
-                    if (!AiPlanPolicy.isValidGatewayOrigin(gatewayOrigin)) {
-                        onStatus("Configure um endereço HTTPS válido do servidor.")
-                    } else if (gatewayToken.length < 32) {
-                        onStatus("O token do servidor deve ter pelo menos 32 caracteres.")
-                    } else {
-                        onStatus("Gateway configurado em memória. Nada foi transmitido ainda.")
-                        onCloseConfiguration()
-                    }
-                }) { Text("Salvar nesta sessão") }
-            },
-            dismissButton = {
-                TextButton(onClick = onCloseConfiguration) { Text("Fechar") }
-            }
+            confirmButton = { Button(onClick = {
+                val first = primary.adapter()
+                val second = backup.adapter()
+                if (first == null || ((backup.address.isNotBlank() || backup.token.isNotBlank()) &&
+                    (second == null || second.origin == first.origin))) {
+                    error = "Confira as origens HTTPS distintas e os tokens de acesso."
+                } else {
+                    configured = listOfNotNull(first, second)
+                    diagnostic = "Configuração salva, conexão ainda não testada."
+                    onCloseConfiguration()
+                }
+            }) { Text("Salvar nesta sessão") } },
+            dismissButton = { TextButton(onClick = onCloseConfiguration) { Text("Fechar") } }
         )
     }
 
-    val pending = commandAwaitingConsent
+    val pending = commandToReview
     if (pending != null) {
-        AlertDialog(
-            onDismissRequest = { commandAwaitingConsent = null },
-            title = { Text("Enviar texto à IA?") },
-            text = {
-                Text("Somente esta mensagem será enviada ao servidor HTTPS configurado:\n\n" +
-                    pending + "\n\nNão enviaremos tela, lista de aplicativos, arquivos ou voz.")
-            },
-            confirmButton = {
-                Button(onClick = {
-                    commandAwaitingConsent = null
-                    if (!AiPlanPolicy.isValidGatewayOrigin(gatewayOrigin) || gatewayToken.length < 32) {
-                        onStatus("Configure seu gateway HTTPS na aba Configurações antes de utilizar IA.")
-                        return@Button
-                    }
-                    sending = true
-                    onStatus("Solicitando apenas um plano de ação à IA...")
-                    scope.launch {
-                        try {
-                            when (val answer = AiGateway.plan(gatewayOrigin, gatewayToken, pending)) {
-                                is AiGatewayResult.Failure -> onStatus(answer.message)
-                                is AiGatewayResult.Success -> when (answer.plan.action) {
-                                    AiAction.NONE -> onStatus(
-                                        answer.plan.reason.ifBlank { "Comando não suportado pela IA nesta versão." }
-                                    )
-                                    AiAction.OPEN_APP -> {
-                                        proposedPlan = answer.plan
-                                        onStatus("A IA propôs abrir um aplicativo. Confira antes de continuar.")
-                                    }
-                                }
-                            }
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } finally {
-                            sending = false
+        var allowBackup by remember(pending) { mutableStateOf(false) }
+        val error = when {
+            configured.isEmpty() -> "IA indisponível. Configure o Worker em Ajustes. Os comandos locais continuam disponíveis."
+            !AiGateway.validMessage(pending.task, pending.text) ->
+                "Texto inválido. Use até 1.800 caracteres para conversar ou 240 em uma linha para planejar."
+            else -> null
+        }
+        if (error != null) {
+            LaunchedEffect(pending) { onCommandConsumed(); onStatus(error) }
+        } else {
+            val cancel = { onCommandConsumed(); onStatus("Envio cancelado.") }
+            AlertDialog(
+                properties = secure,
+                onDismissRequest = cancel,
+                title = { Text(if (pending.task == RemoteTask.CHAT) "Conversar com ASTRA?" else "Solicitar plano à ASTRA?") },
+                text = {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        Text("Somente este texto será enviado a ${configured.first().origin} e ao Workers AI. Não inclua dados sensíveis.\n")
+                        Text(pending.text)
+                        if (configured.size > 1) Row {
+                            Checkbox(allowBackup, { allowBackup = it })
+                            Text("Se indisponível, autorizo reenviar esta mensagem a ${configured.last().origin}.")
                         }
                     }
-                }, enabled = !sending) { Text("Enviar somente texto") }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    commandAwaitingConsent = null
-                    onStatus("Envio para IA cancelado.")
-                }) { Text("Cancelar") }
-            }
-        )
+                },
+                confirmButton = { Button(enabled = job == null, onClick = {
+                    if (job != null) return@Button
+                    val approved = configured.take(if (allowBackup) 2 else 1)
+                    onCommandConsumed()
+                    job = scope.launch(start = CoroutineStart.LAZY) {
+                        val start = SystemClock.elapsedRealtime()
+                        val attempts = mutableListOf<String>()
+                        try {
+                            val result = router.ask(pending.task, pending.text, approved) {
+                                attempts.add(it)
+                                diagnostic = "Consultando $it"
+                            }
+                            ensureActive()
+                            val elapsed = SystemClock.elapsedRealtime() - start
+                            diagnostic = attempts.joinToString(" → ").ifEmpty { "Em pausa" } +
+                                " · $elapsed ms · " + if (result is Reply.Failure) result.kind.name else "OK"
+                            when (result) {
+                                is Reply.Chat -> onStatus(result.text)
+                                is Reply.Proposal -> if (result.plan.action == AiAction.OPEN_APP)
+                                    proposedPlan = result.plan
+                                else onStatus(result.plan.reason.ifBlank { "Nenhuma ação sugerida." })
+                                is Reply.Failure -> onStatus(when (result.kind) {
+                                    FailureKind.QUOTA -> "Limite atingido. Tente em ${result.retrySeconds} s."
+                                    FailureKind.DENIED -> "Acesso ao gateway recusado."
+                                    FailureKind.INVALID -> "Solicitação ou resposta inválida."
+                                    FailureKind.TIMEOUT -> "Tempo de espera esgotado."
+                                    else -> "IA indisponível. Os comandos locais continuam disponíveis."
+                                })
+                            }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            diagnostic = "Falha de conexão."
+                            onStatus("IA indisponível. Use os comandos locais.")
+                        } finally {
+                            job = null
+                        }
+                    }
+                    job?.start()
+                }) { Text("Enviar somente texto") } },
+                dismissButton = { TextButton(onClick = cancel) { Text("Cancelar") } }
+            )
+        }
     }
-
-    if (sending) {
-        AlertDialog(
-            onDismissRequest = { /* Informar estado; nenhuma ação remota é executada. */ },
-            title = { Text("IA analisando comando") },
-            text = { CircularProgressIndicator() },
-            confirmButton = {}
-        )
+    job?.let { request ->
+        val cancel = {
+            request.cancel()
+            job = null
+            diagnostic = "Espera cancelada."
+            onStatus("Consulta interrompida. O servidor pode já ter recebido o texto.")
+        }
+        AlertDialog(onDismissRequest = cancel, title = { Text("ASTRA · Pensando") },
+            text = { Column { LinearProgressIndicator(); Text(diagnostic) } },
+            confirmButton = { TextButton(onClick = cancel) { Text("Cancelar") } })
     }
-
-    val proposal = proposedPlan
-    if (proposal != null) {
-        AlertDialog(
-            onDismissRequest = { proposedPlan = null },
-            title = { Text("Plano sugerido pela IA") },
-            text = {
-                Text(
-                    "A IA sugere procurar o aplicativo:\n\n" + proposal.appName +
-                    "\n\nMotivo: " + proposal.reason +
-                    "\n\nEsta sugestão não executa nada. Você deverá escolher e confirmar o aplicativo antes da abertura."
-                )
-            },
-            confirmButton = {
-                Button(onClick = {
-                    proposedPlan = null
-                    onAppProposal(proposal.appName)
-                }) { Text("Procurar aplicativo") }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    proposedPlan = null
-                    onStatus("Plano rejeitado. Nenhum aplicativo foi aberto.")
-                }) { Text("Cancelar") }
-            }
-        )
+    proposedPlan?.let { plan ->
+        val reject = { proposedPlan = null; onStatus("Proposta rejeitada.") }
+        AlertDialog(onDismissRequest = reject, title = { Text("Proposta · aguardando confirmação") },
+            text = { Text("Procurar ${plan.appName}?\n\n${plan.reason}\n\nA abertura exige outra confirmação.") },
+            confirmButton = { Button(onClick = {
+                proposedPlan = null
+                onAppProposal(plan.appName)
+            }) { Text("Procurar aplicativo") } },
+            dismissButton = { TextButton(onClick = reject) { Text("Cancelar") } })
     }
 }

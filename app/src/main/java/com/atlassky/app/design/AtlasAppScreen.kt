@@ -28,14 +28,24 @@ import com.atlassky.app.vision.VisionPhase
 import com.atlassky.app.vision.VisionSession
 import com.atlassky.core.AssistantCommand
 import com.atlassky.core.AtlasSection
-import com.atlassky.core.CommandRouter
+import com.atlassky.core.*
+import com.atlassky.app.ai.Review
+import com.atlassky.app.voice.VoiceController
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.semantics.*
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
 
 internal data class AtlasChatLine(val id: Int, val user: Boolean, val text: String)
 internal data class AtlasSession(val title: String, val lines: List<AtlasChatLine>)
 internal data class AtlasSaved(val id: Int, val text: String)
 
 @Composable
-fun AtlasAppScreen(
+internal fun AtlasAppScreen(
+    conversation: ConversationController,
     onStartVision: () -> Unit,
     onStopVision: () -> Unit,
     onReplayIdentity: () -> Unit,
@@ -46,24 +56,39 @@ fun AtlasAppScreen(
     var reduceMotion by remember { mutableStateOf(AtlasPreferences.reduceMotion(context)) }
 
     AtlasTheme(themeSetting, reduceMotion) { palette ->
-        var page by remember { mutableStateOf(AtlasSection.ATLAS) }
+        var page by rememberSaveable { mutableStateOf(AtlasSection.ATLAS) }
         var drawerOpen by remember { mutableStateOf(false) }
         var modelDialog by remember { mutableStateOf(false) }
         var clearDialog by remember { mutableStateOf(false) }
         var aboutDialog by remember { mutableStateOf(false) }
-        var draft by remember { mutableStateOf("") }
+        var draft by conversation::draft
+        var mode by conversation::mode
         var status by remember { mutableStateOf("") }
         var requestedApp by remember { mutableStateOf<String?>(null) }
         var aiSettingsOpen by remember { mutableStateOf(false) }
-        var aiCommand by remember { mutableStateOf<String?>(null) }
-        val lines = remember { mutableStateListOf<AtlasChatLine>() }
-        val sessions = remember { mutableStateListOf<AtlasSession>() }
-        val library = remember { mutableStateListOf<AtlasSaved>() }
-        var nextId by remember { mutableIntStateOf(1) }
+        var aiCommand by remember { mutableStateOf<Review?>(null) }
+        val lines = conversation.lines
+        val sessions = conversation.sessions
+        val library = conversation.library
+        var nextId by conversation::nextId
+        val voice = remember { VoiceController(context.applicationContext) }
+        DisposableEffect(voice) {
+            val lifecycle = (context as LifecycleOwner).lifecycle
+            val observer = LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_STOP) voice.stop()
+            }
+            lifecycle.addObserver(observer)
+            onDispose { lifecycle.removeObserver(observer); voice.stop() }
+        }
+        val microphone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) voice.listen({ draft = listOf(draft, it).filter(String::isNotBlank).joinToString(" ") },
+                { status = it })
+            else status = "Microfone não autorizado. Você pode continuar por texto."
+        }
         val vision by VisionSession.state.collectAsState()
 
         fun addResponse(message: String) {
-            status = message
+            status = ""
             lines.add(AtlasChatLine(nextId++, false, message))
         }
         fun archive() {
@@ -73,6 +98,7 @@ fun AtlasAppScreen(
             }
         }
         fun newConversation() {
+            voice.stop()
             archive()
             lines.clear()
             draft = ""
@@ -81,35 +107,43 @@ fun AtlasAppScreen(
             drawerOpen = false
         }
         fun openSession(entry: AtlasSession) {
+            voice.stop()
             archive()
             lines.clear()
+            sessions.remove(entry)
+            draft = ""
             lines.addAll(entry.lines)
             page = AtlasSection.ATLAS
             drawerOpen = false
         }
-        fun send() {
+        fun send(plan: Boolean = false) {
             val message = draft.trim()
-            if (message.isBlank()) return
+            if (message.isBlank() || aiCommand != null || requestedApp != null) return
+            voice.stop()
             lines.add(AtlasChatLine(nextId++, true, message))
             draft = ""
-            when (val action = CommandRouter.parse(message)) {
-                is AssistantCommand.OpenApplication -> {
-                    requestedApp = action.name
-                    status = "Procurando o aplicativo " + action.name + "..."
+            status = ""
+            val selected = if (plan && mode != AssistantMode.VISION) AssistantMode.COPILOT else mode
+            when (val route = ModelRouter.classify(message, selected)) {
+                Route.Help -> addResponse("Tente “abrir Mapas”, “analisar tela” ou “parar”. Para conversar com ASTRA, configure o Worker em Ajustes.")
+                Route.Stop -> {
+                    onStopVision()
+                    status = "Parada solicitada."
                 }
-                AssistantCommand.AnalyzeScreen -> {
-                    onStartVision()
-                    addResponse("O Android solicitará autorização para compartilhar a tela.")
+                is Route.Screen -> {
+                    mode = AssistantMode.VISION
+                    addResponse("A captura mede mudanças. A leitura de texto exige uma análise local autorizada.")
                 }
-                AssistantCommand.FindFiles -> addResponse(
-                    "Busca de arquivos ainda não implementada. Nenhum arquivo foi acessado."
-                )
-                is AssistantCommand.SearchWeb -> addResponse(
-                    "Pesquisa online ainda não integrada. Nenhuma pesquisa foi enviada."
-                )
-                AssistantCommand.Help -> {
-                    aiCommand = message
-                    status = "Revise o texto antes de enviá-lo à IA."
+                is Route.Review -> aiCommand = Review(route.task, message)
+                is Route.Local -> when (val action = route.command) {
+                    is AssistantCommand.OpenApplication -> requestedApp = action.name
+                    AssistantCommand.AnalyzeScreen -> {
+                        mode = AssistantMode.VISION
+                        onStartVision()
+                    }
+                    AssistantCommand.FindFiles -> addResponse("Busca de arquivos indisponível. Nenhum arquivo foi acessado.")
+                    is AssistantCommand.SearchWeb -> addResponse("Pesquisa online indisponível. Nenhuma consulta foi enviada.")
+                    AssistantCommand.Help -> Unit
                 }
             }
         }
@@ -129,7 +163,7 @@ fun AtlasAppScreen(
                     onHistory = { page = AtlasSection.CONVERSAS }
                 )
                 Column(Modifier.weight(1f).fillMaxHeight()) {
-                    AtlasHeader(wide, palette,
+                    if (!keyboardVisible) AtlasHeader(wide, palette,
                         onMenu = { drawerOpen = !drawerOpen },
                         onNew = ::newConversation,
                         onModel = { modelDialog = true })
@@ -139,10 +173,29 @@ fun AtlasAppScreen(
                         Row(Modifier.fillMaxWidth().background(palette.raised)
                             .padding(horizontal = 14.dp),
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            Text("◉ " + vision.message, color = palette.text,
+                            Text(if (vision.phase == VisionPhase.ACTIVE) "Observando · tela compartilhada" else vision.message, color = palette.text,
                                 fontSize = 12.sp,
                                 modifier = Modifier.weight(1f), maxLines = 2)
-                            TextButton(onClick = onStopVision) { Text("Parar captura") }
+                            TextButton(onClick = onStopVision) { Text("PARAR") }
+                        }
+                    }
+                    if (voice.activity.isNotEmpty()) Row(Modifier.fillMaxWidth().background(palette.raised)
+                        .padding(horizontal = 16.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text(voice.activity, Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite })
+                        TextButton(onClick = voice::stop) { Text("Parar voz") }
+                    }
+                    if (page == AtlasSection.ATLAS && !keyboardVisible) {
+                        AssistantControls(mode, palette, voice.activity.isEmpty()) { mode = it; status = "" }
+                        when (mode) {
+                            AssistantMode.CHAT -> Unit
+                            AssistantMode.COPILOT -> TextButton(onClick = { draft = "Abrir " }) {
+                                Text("Abrir aplicativo · exige confirmação")
+                            }
+                            AssistantMode.VISION -> if (vision.phase == VisionPhase.IDLE) {
+                                TextButton(onClick = onStartVision) { Text("Compartilhar tela com autorização") }
+                                Text(vision.message, color = palette.muted, fontSize = 12.sp,
+                                    modifier = Modifier.padding(horizontal = 16.dp))
+                            }
                         }
                     }
                     val arrivePx = with(LocalDensity.current) { 8.dp.roundToPx() }
@@ -162,6 +215,7 @@ fun AtlasAppScreen(
                         when (section) {
                             AtlasSection.ATLAS -> AtlasConversationPage(
                                 lines, wide, palette, onSuggestion = { draft = it },
+                                onSpeak = { text -> voice.speak(text) { status = it } },
                                 onSave = { message ->
                                     if (library.none { it.text == message }) {
                                         library.add(AtlasSaved(nextId++, message))
@@ -183,8 +237,8 @@ fun AtlasAppScreen(
                                     reduceMotion = it
                                     AtlasPreferences.setReduceMotion(context, it)
                                 },
-                                onIdentity = onReplayIdentity,
-                                onCosmic = onReplayCosmic,
+                                onIdentity = { if (vision.phase == VisionPhase.IDLE) onReplayIdentity() },
+                                onCosmic = { if (vision.phase == VisionPhase.IDLE) onReplayCosmic() },
                                 onConfigureAI = { aiSettingsOpen = true },
                                 onClear = { clearDialog = true },
                                 onAbout = { aboutDialog = true },
@@ -202,25 +256,15 @@ fun AtlasAppScreen(
                         value = draft,
                         onValueChange = { draft = it },
                         palette = palette,
-                        onSend = ::send,
-                        onAttachment = {
-                            status = "Anexos ainda indisponíveis; nenhum arquivo foi enviado."
+                        onSend = { send() },
+                        hint = when (mode) {
+                            AssistantMode.CHAT -> "Pergunte à ASTRA…"
+                            AssistantMode.VISION -> "O que aparece na tela?"
+                            AssistantMode.COPILOT -> "Abrir Mapas…"
                         },
-                        onVoice = {
-                            status = "Voz ainda indisponível; nenhum microfone foi ativado."
-                        },
-                        onResearch = {
-                            status = "Pesquisa online ainda indisponível. Nenhuma consulta foi enviada."
-                        },
-                        onAI = {
-                            val message = draft.trim()
-                            if (message.isBlank()) status = "Digite um comando antes de consultar a IA."
-                            else {
-                                lines.add(AtlasChatLine(nextId++, true, message))
-                                aiCommand = message
-                                draft = ""
-                            }
-                        })
+                        listening = voice.activity.isNotEmpty(),
+                        onVoice = { microphone.launch(android.Manifest.permission.RECORD_AUDIO) },
+                        onAI = { send(plan = true) })
                     if (!wide && !keyboardVisible) AtlasGlassDock(
                         palette, page, reduceMotion,
                         onNavigate = { page = it },
@@ -262,8 +306,8 @@ fun AtlasAppScreen(
         if (modelDialog) AlertDialog(
             onDismissRequest = { modelDialog = false },
             title = { Text("Modelo do Atlas") },
-            text = { Text("Atlas Auto: comandos conhecidos são locais. Cloudflare Free exige " +
-                "configuração e consentimento. Nenhum outro modelo está conectado.") },
+            text = { Text("ASTRA prioriza comandos locais. Cloudflare Free exige " +
+                "configuração e consentimento. Apenas o texto revisado é enviado, sem histórico.") },
             confirmButton = { TextButton(onClick = { modelDialog = false }) { Text("Entendi") } }
         )
         if (clearDialog) AlertDialog(
@@ -271,7 +315,7 @@ fun AtlasAppScreen(
             title = { Text("Limpar dados desta sessão?") },
             text = { Text("Isso apaga conversas e biblioteca em memória, sem alterar outros apps.") },
             confirmButton = { TextButton(onClick = {
-                lines.clear(); sessions.clear(); library.clear(); draft = ""; clearDialog = false
+                voice.stop(); lines.clear(); sessions.clear(); library.clear(); draft = ""; status = ""; clearDialog = false
             }) { Text("Limpar") } },
             dismissButton = { TextButton(onClick = { clearDialog = false }) { Text("Cancelar") } }
         )

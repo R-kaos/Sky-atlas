@@ -35,6 +35,7 @@ internal fun AtlasConversationPage(
     wide: Boolean,
     palette: AtlasPalette,
     onSuggestion: (String) -> Unit,
+    onSpeak: (String) -> Unit,
     onSave: (String) -> Unit
 ) {
     if (lines.isEmpty()) {
@@ -98,8 +99,9 @@ internal fun AtlasConversationPage(
                         Column(Modifier.weight(1f)) {
                             Text(line.text, color = palette.text,
                                 fontSize = 15.sp, lineHeight = 24.sp)
-                            TextButton(onClick = { onSave(line.text) }) {
-                                Text("Guardar na biblioteca", color = palette.muted, fontSize = 12.sp)
+                            Row {
+                                TextButton(onClick = { onSpeak(line.text) }) { Text("Ouvir") }
+                                TextButton(onClick = { onSave(line.text) }) { Text("Guardar") }
                             }
                         }
                     }
@@ -242,8 +244,8 @@ internal fun AtlasSettingsPage(
         AtlasListRow("Rever Cosmic Genesis",
             "Abertura cósmica anterior, preservada.", palette, onCosmic)
         SectionHeading("Assistente", palette)
-        AtlasListRow("Modelo padrão: Atlas Auto",
-            "Comandos locais e Cloudflare Free quando configurado.",
+        AtlasListRow("ASTRA · Diagnóstico",
+            "Destinos, latência e limites desta sessão.",
             palette, onConfigureAI)
         AtlasListRow("Configurar IA gratuita",
             "Gateway HTTPS com autenticação e confirmação por comando.",
