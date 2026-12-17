@@ -13,6 +13,14 @@ class CommandRouterTest {
     @Test fun handlesEmptyInput() {
         assertEquals(AssistantCommand.Help, CommandRouter.parse("  "))
     }
+    @Test fun recognizesNaturalLanguageOpenCommand() {
+        assertEquals(AssistantCommand.OpenApplication("Chess.com"), CommandRouter.parse("abra o Chess.com"))
+        assertEquals(AssistantCommand.OpenApplication("YouTube"), CommandRouter.parse("abre o YouTube"))
+    }
+    @Test fun incompleteOpenCommandDoesNotLaunch() {
+        assertEquals(AssistantCommand.Help, CommandRouter.parse("abrir"))
+        assertEquals(AssistantCommand.Help, CommandRouter.parse("abrir app"))
+    }
     @Test fun searchesWeb() {
         assertEquals(AssistantCommand.SearchWeb("xadrez"), CommandRouter.parse("pesquisar xadrez"))
     }

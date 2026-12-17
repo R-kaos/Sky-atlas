@@ -37,3 +37,11 @@ Construir um assistente multimodal Android com processamento visual contínuo e 
 - Nenhum pixel de tela deve sair do processo, ser gravado em disco ou enviado por rede nesta fase.
 - Análise visual = porcentagem de alteração de luminância; não alegar reconhecimento sem motor semântico.
 - Validar rotação, seleção de um único app, bloqueio, suspensão, notificações negadas e consumo de bateria em aparelho real.
+
+## Abertura de aplicativos v0.3
+- Consultar apenas atividades de launcher publicamente disponíveis e manter o princípio de visibilidade mínima no manifesto.
+- Interpretar nomes de aplicativos localmente; não enviar a lista instalada a modelos de IA sem consentimento específico.
+- Exigir confirmação explícita antes de qualquer `startActivity` em outro pacote.
+- Se houver mais de um nome correspondente, apresentar os candidatos e seus pacotes para escolha.
+- Se não houver resultados, se o usuário cancelar ou se o sistema bloquear, nenhuma abertura deve ser forçada.
+- Não usar `QUERY_ALL_PACKAGES`, serviços de acessibilidade ou root para localizar e abrir apps nesta fase.
