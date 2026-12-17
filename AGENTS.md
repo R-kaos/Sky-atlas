@@ -54,3 +54,11 @@ Construir um assistente multimodal Android com processamento visual contínuo e 
 - Exigir revisão da proposta, busca local do app e confirmação final separada antes de startActivity.
 - Em erros, servidor desligado ou ausência de credenciais, manter comandos offline e nunca simular resposta de IA real.
 - Não considerar gateway implantado sem infraestrutura e credenciais fornecidas, nem afirmar teste end-to-end sem chamada real autenticada.
+
+## Regra financeira de produto (prioritária)
+- O ATLAS SKY deve operar com R$ 0 de mensalidades e sem APIs pagas; preferir código aberto e serviços com plano Free sem ativar cobrança.
+- Não registrar cartão, migrar para plano Paid, comprar domínio, habilitar faturamento automático nem criar recursos que gerem despesas sem autorização específica do usuário.
+- O gateway padrão é Cloudflare Workers Free + Workers AI Free, com modelo Llama 3.3 compatível, por meio de env.AI.run e token de acesso secreto armazenado apenas na conta Cloudflare.
+- Ao esgotar a franquia diária, a IA de nuvem falha fechada; roteamento local permanece disponível. Nunca prometermos IA ilimitada com custo zero.
+- O provedor pago Python/OpenAI da v0.4 está descontinuado e não deve ser reintroduzido como dependência obrigatória.
+- Manter validação da resposta de IA, consentimento para cada texto e confirmação antes de abrir aplicativos.
