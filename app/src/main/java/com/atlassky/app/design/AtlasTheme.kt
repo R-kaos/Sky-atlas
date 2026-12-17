@@ -2,6 +2,9 @@ package com.atlassky.app.design
 
 import android.content.Context
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.getValue
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -82,6 +85,7 @@ object AtlasPreferences {
 @Composable
 fun AtlasTheme(
     setting: AtlasThemeSetting,
+    reduceMotion: Boolean = false,
     content: @Composable (AtlasPalette) -> Unit
 ) {
     val dark = when (setting) {
@@ -89,7 +93,21 @@ fun AtlasTheme(
         AtlasThemeSetting.LIGHT -> false
         AtlasThemeSetting.SYSTEM -> isSystemInDarkTheme()
     }
-    val p = if (dark) AtlasDark else AtlasLight
+    val destination = if (dark) AtlasDark else AtlasLight
+    val spec = tween<Color>(durationMillis = if (reduceMotion) 0 else 225)
+    val background by animateColorAsState(destination.background, spec, label = "background")
+    val surface by animateColorAsState(destination.surface, spec, label = "surface")
+    val raised by animateColorAsState(destination.raised, spec, label = "raised")
+    val textColor by animateColorAsState(destination.text, spec, label = "text")
+    val muted by animateColorAsState(destination.muted, spec, label = "muted")
+    val subtle by animateColorAsState(destination.subtle, spec, label = "subtle")
+    val line by animateColorAsState(destination.line, spec, label = "border")
+    val accent by animateColorAsState(destination.accent, spec, label = "accent")
+    val onAccent by animateColorAsState(destination.onAccent, spec, label = "onAccent")
+    val glass by animateColorAsState(destination.glass, spec, label = "glass")
+    val lens by animateColorAsState(destination.lens, spec, label = "lens")
+    val p = AtlasPalette(background, surface, raised, textColor, muted, subtle,
+        line, accent, onAccent, glass, lens)
     val colors = if (dark) darkColorScheme(
         primary = p.accent, onPrimary = p.onAccent,
         background = p.background, onBackground = p.text,
