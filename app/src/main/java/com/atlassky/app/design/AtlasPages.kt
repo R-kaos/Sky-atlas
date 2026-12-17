@@ -255,13 +255,15 @@ internal fun AtlasSettingsPage(
         Text("Quadros: " + vision.framesAnalyzed +
             " · Alteração: " + vision.changedPixelsPercent + "%",
             fontSize = 12.sp, color = palette.muted)
+        if (vision.latencyMs > 0) Text("Último OCR · ${vision.latencyMs} ms · heap Java ${vision.heapMb} MiB",
+            fontSize = 12.sp, color = palette.muted)
         Spacer(Modifier.height(10.dp))
         if (vision.phase == VisionPhase.IDLE) {
             Button(onClick = onStartVision) { Text("Iniciar visão autorizada") }
         } else {
             OutlinedButton(onClick = onStopVision) { Text("Parar captura") }
         }
-        Text("Consentimento Android obrigatório. Nenhuma imagem é transmitida.",
+        Text("Consentimento Android obrigatório. Ler em 5 s na notificação inicia OCR local com ML Kit. Evite telas sensíveis.",
             color = palette.muted, fontSize = 12.sp,
             modifier = Modifier.padding(top = 8.dp))
         SectionHeading("Privacidade e dados", palette)

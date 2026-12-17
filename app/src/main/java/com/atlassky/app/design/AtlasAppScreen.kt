@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.atlassky.app.ai.AiPlannerFeature
 import com.atlassky.app.apps.AppLaunchDialogs
+import com.atlassky.app.vision.ScreenCaptureService
 import com.atlassky.app.vision.VisionPhase
 import com.atlassky.app.vision.VisionSession
 import com.atlassky.core.AssistantCommand
@@ -87,6 +88,32 @@ internal fun AtlasAppScreen(
         }
         val vision by VisionSession.state.collectAsState()
 
+        var showReading by remember { mutableStateOf(false) }
+        var target by remember { mutableStateOf<String?>(null) }
+        var readConsent by remember { mutableStateOf(false) }
+        LaunchedEffect(vision.reading, vision.phase) {
+            if (vision.reading == null) showReading = false
+            if (vision.phase != VisionPhase.ACTIVE) readConsent = false
+        }
+        if (showReading) vision.reading?.let {
+            ReadingDialog(it, target, palette, { showReading = false }, onStopVision)
+        }
+        if (readConsent && vision.phase == VisionPhase.ACTIVE) AlertDialog(
+            onDismissRequest = { readConsent = false },
+            title = { Text("Ler um quadro em 5 segundos?") },
+            text = { Text("Volte ao app desejado. Evite senhas, autenticação e dados privados. O ML Kit processa o texto no aparelho e pode coletar diagnósticos técnicos. A leitura expira em 45 segundos ou ao parar.") },
+            confirmButton = { Button(onClick = {
+                readConsent = false
+                try {
+                    context.startService(android.content.Intent(context, ScreenCaptureService::class.java)
+                        .setAction(ScreenCaptureService.ACTION_READ))
+                } catch (_: RuntimeException) {
+                    status = "Não foi possível solicitar a leitura."
+                }
+            }) { Text("Ler em 5 s") } },
+            dismissButton = { TextButton(onClick = { readConsent = false }) { Text("Cancelar") } }
+        )
+
         fun addResponse(message: String) {
             status = ""
             lines.add(AtlasChatLine(nextId++, false, message))
@@ -132,7 +159,13 @@ internal fun AtlasAppScreen(
                 }
                 is Route.Screen -> {
                     mode = AssistantMode.VISION
-                    addResponse("A captura mede mudanças. A leitura de texto exige uma análise local autorizada.")
+                    target = route.target
+                    when {
+                        vision.reading != null -> showReading = true
+                        vision.analyzing -> status = vision.analysis
+                        vision.phase == VisionPhase.ACTIVE -> readConsent = true
+                        else -> addResponse("Compartilhe a tela e escolha Ler texto. Depois, pergunte “Onde fica o botão Avançar?”")
+                    }
                 }
                 is Route.Review -> aiCommand = Review(route.task, message)
                 is Route.Local -> when (val action = route.command) {
@@ -195,6 +228,19 @@ internal fun AtlasAppScreen(
                                 TextButton(onClick = onStartVision) { Text("Compartilhar tela com autorização") }
                                 Text(vision.message, color = palette.muted, fontSize = 12.sp,
                                     modifier = Modifier.padding(horizontal = 16.dp))
+                            } else if (vision.phase == VisionPhase.ACTIVE) {
+                                Row {
+                                    TextButton(enabled = !vision.analyzing, onClick = { readConsent = true }) {
+                                        Text("Ler texto")
+                                    }
+                                    if (vision.reading != null) TextButton(onClick = {
+                                        target = null
+                                        showReading = true
+                                    }) { Text("Ver leitura") }
+                                }
+                                if (vision.analysis.isNotBlank()) Text(vision.analysis,
+                                    Modifier.padding(horizontal = 16.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                                    color = palette.muted, fontSize = 12.sp)
                             }
                         }
                     }

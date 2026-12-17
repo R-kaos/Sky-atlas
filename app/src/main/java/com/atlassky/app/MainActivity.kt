@@ -26,6 +26,8 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import com.atlassky.app.vision.ScreenCaptureService
 import com.atlassky.app.vision.VisionPhase
 import com.atlassky.app.vision.VisionSession
+import com.atlassky.app.vision.VisionSnapshot
+
 class MainActivity : ComponentActivity() {
 
     private val captureConsentLauncher =
@@ -56,8 +58,9 @@ class MainActivity : ComponentActivity() {
 
     private val notificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {
-            // Notificações são opcionais; se negadas, o indicador do sistema e o botão no app continuam.
-            openSystemConsent()
+            if (it) openSystemConsent()
+            else VisionSession.publish(VisionSnapshot(message =
+                "Autorize notificações para poder parar a visão em outros apps."))
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -131,7 +134,7 @@ class MainActivity : ComponentActivity() {
     private fun stopVision() {
         val current = VisionSession.state.value
         if (current.phase != VisionPhase.ACTIVE && current.phase != VisionPhase.STARTING) return
-        VisionSession.publish(current.copy(
+        VisionSession.publish(VisionSnapshot(
             phase = VisionPhase.STOPPING,
             message = "Encerrando o compartilhamento..."
         ))
