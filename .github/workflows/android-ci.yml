@@ -99,6 +99,14 @@ jobs:
           if [ "$API" = 34 ]; then adb shell cmd uimode night yes; fi
       - name: Run native tests
         run: gradle --no-daemon :app:connectedDebugAndroidTest
+      - name: Record native home on clean emulator
+        run: bash scripts/preview-android.sh ${{ matrix.api }}
+      - name: Publish native preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: atlas-preview-${{ matrix.api }}
+          path: build/preview
+          retention-days: 7
       - name: Publish instrumentation report
         if: always()
         uses: actions/upload-artifact@v4
