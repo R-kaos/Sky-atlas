@@ -230,10 +230,13 @@ internal fun AtlasSettingsPage(
                 }
             }
         }
-        AtlasListRow(
-            if (reduceMotion) "Reduzir movimento: ligado" else "Reduzir movimento: desligado",
-            "Desativa animações decorativas e transições.",
-            palette) { onMotion(!reduceMotion) }
+        AtlasPreferenceToggle(
+            title = "Reduzir movimento",
+            description = "Menos animações e transições.",
+            checked = reduceMotion,
+            palette = palette,
+            onCheckedChange = onMotion
+        )
         AtlasListRow("Rever abertura Atlas",
             "Traços vetoriais e transição de identidade.", palette, onIdentity)
         AtlasListRow("Rever Cosmic Genesis",
