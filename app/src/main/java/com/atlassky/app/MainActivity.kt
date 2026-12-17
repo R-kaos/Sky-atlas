@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.atlassky.app.apps.AppLaunchDialogs
 import com.atlassky.app.vision.ScreenCaptureService
 import com.atlassky.app.vision.VisionPhase
 import com.atlassky.app.vision.VisionSession
@@ -122,14 +123,20 @@ private fun AtlasScreen(onStartVision: () -> Unit, onStopVision: () -> Unit) {
     var input by remember { mutableStateOf("") }
     var result by remember { mutableStateOf("Aguardando seu comando.") }
     var tab by remember { mutableIntStateOf(0) }
+    var requestedApp by remember { mutableStateOf<String?>(null) }
     val vision by VisionSession.state.collectAsState()
 
     fun handleCommand(command: AssistantCommand) {
-        if (command == AssistantCommand.AnalyzeScreen) {
-            onStartVision()
-            result = "Abra a solicitação do Android e autorize apenas a tela desejada."
-        } else {
-            result = describe(command)
+        when (command) {
+            AssistantCommand.AnalyzeScreen -> {
+                onStartVision()
+                result = "Abra a solicitação do Android e autorize apenas a tela desejada."
+            }
+            is AssistantCommand.OpenApplication -> {
+                requestedApp = command.name
+                result = "Localizando o aplicativo " + command.name + "..."
+            }
+            else -> result = describe(command)
         }
     }
 
@@ -154,7 +161,7 @@ private fun AtlasScreen(onStartVision: () -> Unit, onStopVision: () -> Unit) {
                         Text("Como posso ajudar?", color = TextColor,
                             fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(8.dp))
-                        Text("ATLAS SKY 0.2 · análise visual local", color = Accent)
+                        Text("ATLAS SKY 0.3 · visão e aplicativos", color = Accent)
                         Spacer(Modifier.height(14.dp))
                         Text("Visão da tela", color = TextColor,
                             fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
@@ -190,13 +197,17 @@ private fun AtlasScreen(onStartVision: () -> Unit, onStopVision: () -> Unit) {
                         Spacer(Modifier.height(20.dp))
                         listOf("Analisar tela", "Buscar arquivos", "Abrir aplicativo", "Pesquisar").forEach { action ->
                             SurfaceCard(action) {
-                                handleCommand(CommandRouter.parse(
-                                    when (action) {
-                                        "Abrir aplicativo" -> "abrir aplicativo"
-                                        "Pesquisar" -> "pesquisar internet"
-                                        else -> action
+                                when (action) {
+                                    "Abrir aplicativo" -> {
+                                        input = "abrir "
+                                        result = "Digite o nome do aplicativo, por exemplo: abrir Chess.com."
                                     }
-                                ))
+                                    "Pesquisar" -> {
+                                        input = "pesquisar "
+                                        result = "Digite o assunto que deseja pesquisar."
+                                    }
+                                    else -> handleCommand(CommandRouter.parse(action))
+                                }
                             }
                             Spacer(Modifier.height(10.dp))
                         }
@@ -232,6 +243,11 @@ private fun AtlasScreen(onStartVision: () -> Unit, onStopVision: () -> Unit) {
                 input = ""
             }, modifier = Modifier.fillMaxWidth()) { Text("Enviar comando") }
         }
+        AppLaunchDialogs(
+            requestedQuery = requestedApp,
+            onQueryConsumed = { requestedApp = null },
+            onMessage = { result = it }
+        )
     }
 }
 
@@ -244,8 +260,7 @@ private fun SurfaceCard(title: String, onClick: () -> Unit) {
 }
 
 private fun describe(command: AssistantCommand): String = when (command) {
-    is AssistantCommand.OpenApplication -> "Abrir: " + command.name +
-        ". Execução ainda não implementada."
+    is AssistantCommand.OpenApplication -> "Aguardando confirmação para abrir: " + command.name
     AssistantCommand.AnalyzeScreen -> "Solicitando a visão autorizada..."
     AssistantCommand.FindFiles -> "Acesso a arquivos ainda não implementado."
     is AssistantCommand.SearchWeb -> "Pesquisa: " + command.query +
