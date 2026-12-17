@@ -57,16 +57,16 @@ fun AiPlannerFeature(
     if (showConfiguration) {
         AlertDialog(
             onDismissRequest = onCloseConfiguration,
-            title = { Text("Conectar IA de forma segura") },
+            title = { Text("Conectar IA gratuita com segurança") },
             text = {
                 Column(Modifier.heightIn(max = 430.dp).verticalScroll(rememberScrollState())) {
                     Text(
-                        "Configure o endereço HTTPS do seu servidor ATLAS, não a chave da OpenAI. " +
-                        "O token abaixo é o acesso ao seu servidor; ambos permanecem somente na memória enquanto o app está aberto."
+                        "Configure o endereço HTTPS do seu Cloudflare Worker no plano gratuito. " +
+                        "O token abaixo protege seu gateway. Ele e a URL permanecem só na memória desta sessão."
                     )
                     OutlinedTextField(
                         value = gatewayOrigin, onValueChange = { gatewayOrigin = it.take(250) },
-                        label = { Text("Servidor HTTPS (ex.: https://atlas.exemplo.com)") },
+                        label = { Text("Gateway HTTPS (seu endereço .workers.dev)") },
                         modifier = Modifier.fillMaxWidth(), singleLine = true
                     )
                     OutlinedTextField(
@@ -75,7 +75,7 @@ fun AiPlannerFeature(
                         visualTransformation = PasswordVisualTransformation(),
                         modifier = Modifier.fillMaxWidth(), singleLine = true
                     )
-                    Text("Não utilize sua chave OPENAI_API_KEY aqui; ela fica exclusivamente no servidor.")
+                    Text("Não coloque chaves de APIs de IA no aplicativo. Se a cota gratuita acabar, as solicitações falharão sem cobrança automática.")
                 }
             },
             confirmButton = {
