@@ -1,9 +1,11 @@
 # ATLAS SKY
 
-Assistente Android multimodal, desenvolvido em Kotlin e Jetpack Compose.
+Assistente Android multimodal, desenvolvido em Kotlin e Jetpack Compose. Orientação: custo de serviço R$ 0, sujeito a limites de cotas grátis.
 
 ## Estado atual
-**0.4.0 — planejador de IA supervisionado.** O app mantém a visão contínua local e a abertura confirmada de aplicativos. Agora permite enviar, mediante prévia e autorização, comandos textuais a um **gateway HTTPS privado** que usa Structured Outputs da OpenAI Responses API para sugerir somente a abertura de um aplicativo. Nenhum app é aberto por decisão exclusiva da IA. Para ter respostas reais, ainda é necessário implantar e configurar o gateway no servidor; o APK não inclui chave de API nem um servidor funcionando.
+**0.4.1 — integração opcional de IA gratuita com Cloudflare Workers AI.** O app mantém captura visual local, abertura confirmada de aplicativos e interpretação de comandos naturais com prévia/consentimento. O gateway **gratuito padrão** está em `cloudflare-worker/` e usa o modelo Llama 3.3 hospedado no Workers AI. O Android não possui segredo de API embutido; é necessário publicar seu próprio Worker e configurar o token da sessão. **Sem Worker implantado, não há chamadas reais de IA; comandos locais continuam funcionando.**
+
+**Regra do projeto:** não usar planos pagos, não ativar cobrança e, quando a cota gratuita for atingida, interromper chamadas de nuvem. O nível grátis não garante capacidade ilimitada nem permanência comercial das condições.
 
 ## Começar
 1. Abra este repositório no Android Studio.
@@ -48,7 +50,10 @@ O catálogo usa `PackageManager` com visibilidade limitada a apps que anunciam u
 
 Leia [docs/APP_LAUNCHER_V0_3.md](docs/APP_LAUNCHER_V0_3.md) para especificações, limitações e testes em aparelho real.
 
-## Conexão de IA opcional
-Os comandos conhecidos continuam locais. Para frases naturais, configure **Configurações → Configurar servidor de IA (HTTPS)**, digite um texto e revise o pedido de envio. A IA propõe um aplicativo, mas você escolhe e confirma a abertura no Android. O app não envia tela, lista de apps nem arquivos.
+## IA gratuita (padrão do projeto)
+O servidor de IA **sem custo obrigatório** é o [Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/). Consulte [cloudflare-worker/README.md](cloudflare-worker/README.md) para configurar o plano Free e publicar o gateway sob um endereço `.workers.dev` sem comprar domínio.
 
-O backend de referência (Python padrão, com autenticação) está em `backend/`. **Não está implantado.** Siga [docs/AI_GATEWAY_V0_4.md](docs/AI_GATEWAY_V0_4.md) para ativar o modelo e entender as limitações de segurança.
+A versão atual do Android já fala o mesmo protocolo `/v1/plan`: em **Configurações**, forneça o endereço HTTPS gerado e o token privado do Worker. Não envie telas, lista de apps ou arquivos. O usuário revisa o envio de texto, a proposta da IA e confirma a abertura no dispositivo.
+
+Este projeto não depende mais de uma conta paga da OpenAI ou servidor Python próprio para a rota padrão de IA. Nenhuma conta ou infraestrutura Cloudflare foi configurada automaticamente.
+
