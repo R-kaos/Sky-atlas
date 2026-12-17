@@ -12,7 +12,7 @@ Projeto original: Android Kotlin 2.0.21 + Jetpack Compose, minSdk 26, compile/ta
 
 Integrações preservadas: CommandRouter, AppLaunchDialogs com confirmação real para abrir apps, MediaProjection foreground service com parada, AiPlannerFeature com consentimento por comando, Cloudflare Free sob configuração opcional e sem credenciais em APK. Não existem APIs pagas nem voz/transcrição reais.
 
-Bibliotecas: apenas Compose, Android SDK e Material3 já presentes; nenhuma fonte ou biblioteca nova é importada. RKAOS Design Engine/Codex-draw, Geometria Óptica e Motion Rules são conceitos no material; seus arquivos de implementação não estavam no pacote, portanto não alegamos importação do motor FluidGlass nem uso de uma biblioteca original.
+Bibliotecas: Compose, Android SDK e Material3 já presentes; nenhuma dependência nova foi adicionada. Após a auditoria foi localizado o repositório público `R-kaos/Codex-draw` (RKAOS Design Engine 0.7.0). Verificamos `design/atlas/nativo/Atlas.kt` e `design/geometria/README.md`: os exemplos são Compose, compatíveis com o stack; o padrão `AtlasToggle` foi adaptado para `design/AtlasControls.kt` com paleta própria e sem nova dependência. A fórmula de raios concêntricos foi incorporada ao core/testes. A galeria HTML/JS, os shaders da web e o motor FluidGlass não foram importados, porque não são diretamente executáveis no Compose nem foram auditados em hardware Android.
 
 ## Tradução para Android nativo
 
@@ -24,11 +24,11 @@ Bibliotecas: apenas Compose, Android SDK e Material3 já presentes; nenhuma font
 | Manter Cosmic Genesis anterior | intro/AtlasIntro.kt e Ajustes | preservado como opção explícita |
 | Cabeçalho desktop/mobile | design/AtlasChrome.kt | implementado |
 | Sidebar de 264 dp, breakpoint 760 dp | design/AtlasChrome.kt | implementado em janelas Android largas |
-| Dock Liquid Glass 67 dp, raio 36, inset 5, lente 29 | design/AtlasChrome.kt | fallback de transparência + lente móvel |
+| Dock Liquid Glass 67 dp, raio 36, inset 5, lente 29 | design/AtlasChrome.kt | fallback de transparência + lente móvel + seleção por gesto horizontal |
 | Tempo da lente 360 ms, easing .22/.8/.2/1, escala 1.10 | design/AtlasChrome.kt | implementado |
 | Hero editorial e sugestões (2 mobile/3 amplo) | design/AtlasPages.kt | implementado; preenche compositor, não envia |
 | Compositor sólido, envio condicionado ao texto | design/AtlasComposer.kt | implementado |
-| Conversas, Biblioteca, Ajustes | design/AtlasPages.kt | implementado na sessão; sem backend persistente |
+| Conversas, Biblioteca, Ajustes | design/AtlasPages.kt | implementado na sessão; Switch de movimento adaptado de Codex-draw |
 | Comandos locais e propostas de IA com revisão | design/AtlasAppScreen.kt → integrações existentes | preservado |
 | Captura com consentimento/Parar em qualquer seção | design/AtlasAppScreen.kt → VisionSession | preservado |
 | Voz, upload, pesquisa online | UI informa indisponibilidade | não fingir integração |
