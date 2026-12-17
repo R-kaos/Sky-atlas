@@ -2,7 +2,10 @@ package com.atlassky.app.design
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -142,9 +145,15 @@ fun AtlasAppScreen(
                             TextButton(onClick = onStopVision) { Text("Parar captura") }
                         }
                     }
-                    Crossfade(
+                    AnimatedContent(
                         targetState = page,
-                        animationSpec = tween(if (reduceMotion) 0 else 320),
+                        transitionSpec = {
+                            val duration = if (reduceMotion) 0 else 320
+                            (fadeIn(tween(duration)) +
+                                slideInVertically(tween(duration)) { 8.dp.roundToPx() })
+                                .togetherWith(fadeOut(tween(duration / 2)) +
+                                    slideOutVertically(tween(duration / 2)) { -6.dp.roundToPx() })
+                        },
                         label = "Atlas page transition",
                         modifier = Modifier.weight(1f)
                     ) { section ->
