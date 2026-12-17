@@ -41,10 +41,13 @@ jobs:
         with:
           gradle-version: '8.10.2'
 
-      - name: Check private AI gateway tests
-        env:
-          PYTHONPATH: backend
-        run: python3 -m unittest discover -s backend/tests -v
+      - name: Set up Node.js 22 for free gateway tests
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Test free Cloudflare AI gateway
+        run: node --test cloudflare-worker/tests/*.test.mjs
 
       - name: Test core and build debug APK
         run: gradle --no-daemon --stacktrace :core:testDebugUnitTest :app:testDebugUnitTest :app:assembleDebug

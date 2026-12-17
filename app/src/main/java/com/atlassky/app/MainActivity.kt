@@ -164,7 +164,7 @@ private fun AtlasScreen(onStartVision: () -> Unit, onStopVision: () -> Unit) {
                         Text("Como posso ajudar?", color = TextColor,
                             fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(8.dp))
-                        Text("ATLAS SKY 0.4 · IA supervisionada", color = Accent)
+                        Text("ATLAS SKY 0.4.1 · IA gratuita supervisionada", color = Accent)
                         Spacer(Modifier.height(14.dp))
                         Text("Visão da tela", color = TextColor,
                             fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
