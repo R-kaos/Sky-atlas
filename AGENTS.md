@@ -70,3 +70,13 @@ Construir um assistente multimodal Android com processamento visual contínuo e 
 - Não reiniciar a intro ao recriar a Activity, não interferir no MediaProjection nem no gateway de IA.
 - Qualquer conclusão de animação deve entregar uma interface funcional, não apenas uma simulação de tela.
 - Exigir teste de UI em Android real antes de afirmar qualidade visual/performance verificada.
+
+## Direção visual Atlas 1.0 (17/12/2026)
+- O documento `Atlas_Direcao_Visual.md` enviado pelo proprietário define a nova direção do produto. Os tokens e componentes da pasta app/design mapeiam sua especificação; o SVG fonte está em docs/visual-reference/atlas-mark.svg.
+- Nova marca principal: A monolinear com órbita elíptica -29° e ponto de descoberta (malha 100×100); nome editorial Atlas, slogan “O conhecimento em movimento.” só na abertura/Sobre.
+- Tema mineral escuro/claro/auto, geometria óptica e dock móvel de quatro itens devem manter proporções, toque mínimo e redução de movimento.
+- A abertura narrativa do documento passa a ser padrão. A anterior Cosmic Genesis permanece disponível em Ajustes > Rever Cosmic Genesis, sem ser apagada.
+- Não inventar chat real, streaming, arquivos, voz, multimodelo ou persistência: a UI só deve habilitar recursos integrados de fato. Comandos Android, visão autorizada e gateway Cloudflare seguem protegidos.
+- Dock Liquid Glass: enquanto shader de refração não for auditado no hardware, usar fallback transparente com lente móvel, sem alegar refração física.
+- Não usar design escolar, fontes proprietárias ou chaves no cliente, nem importar frameworks web para uma tela Compose.
+- Não considerar concluído antes de CI + inspeção renderizada nativa nos tamanhos e temas pedidos, testes reais Android (incluindo IME, A11y, dispositivos lentos) e revisão de desktop no ambiente de suporte. Documentar pendências honestamente.
