@@ -1,0 +1,25 @@
+# AGENTS.md — ATLAS SKY
+
+## Objetivo
+Construir um assistente multimodal Android com processamento visual contínuo e ações supervisionadas.
+
+## Regras obrigatórias
+- Kotlin idiomático; Compose para UI; funções pequenas e testáveis.
+- Não afirmar que uma integração funciona sem testes reais.
+- Solicitar consentimento antes de MediaProjection, microfone, acesso a arquivos ou serviços de acessibilidade.
+- Exibir estado de gravação/captura e oferecer interrupção imediata.
+- Nunca registrar telas sensíveis, senhas, tokens ou conteúdos privados em logs.
+- Nunca armazenar chaves de API no app. Usar backend com autenticação e tokens efêmeros quando necessário.
+- Proibir execução de ações ocultas, acesso a dados de outros apps sem autorização ou evasão de proteções.
+- Testes unitários para o roteador e testes instrumentados para permissões e lifecycle.
+- Antes de adicionar dependências, documentar versão, licença e motivo.
+- Preservar o fluxo de vídeo com controle de latência e consumo de bateria, quando implementado.
+- Não automatizar partidas competitivas de xadrez em desacordo com regras de fair play.
+
+## Próximas fases
+1. UI e roteador de comandos.
+2. Abertura de apps por intents com confirmação contextual.
+3. MediaProjection em foreground service com consentimento.
+4. Pipeline de vídeo e visão local.
+5. Backend de IA e áudio em streaming.
+6. Planejamento de ações, verificação e memória.
