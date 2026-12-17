@@ -26,18 +26,37 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.atlassky.core.AssistantMode
 import com.atlassky.app.vision.VisionPhase
 import com.atlassky.app.vision.VisionSnapshot
 
 @Composable
 internal fun AtlasConversationPage(
     lines: List<AtlasChatLine>,
+    mode: AssistantMode,
     wide: Boolean,
     palette: AtlasPalette,
     onSuggestion: (String) -> Unit,
+    onSpeak: (String) -> Unit,
     onSave: (String) -> Unit
 ) {
-    if (lines.isEmpty()) {
+    if (lines.isEmpty() && mode != AssistantMode.CHAT) {
+        val vision = mode == AssistantMode.VISION
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(15.dp)) {
+            AtlasBrandMark(palette.accent, size = 46.dp)
+            Text(if (vision) "Leia a tela" else "Um passo de cada vez", fontSize = 28.sp,
+                fontWeight = FontWeight.SemiBold, color = palette.text)
+            Text(if (vision) "Compartilhe um app. Na notificação, escolha Ler em 5 s, feche o painel e volte aqui para ver os textos. Evite telas privadas."
+                else "Peça para abrir um app ou localizar um texto. Confira o destino antes de confirmar. Os toques dentro do app ficam com você.",
+                color = palette.muted, lineHeight = 22.sp)
+            Suggestion("↗", if (vision) "O que aparece na tela?" else "Abrir Mapas",
+                if (vision) "O que aparece na tela?" else "Abrir Mapas",
+                palette, Modifier.fillMaxWidth(), onSuggestion)
+            Suggestion("⌖", "Localizar um rótulo", "Onde fica o botão Avançar?",
+                palette, Modifier.fillMaxWidth(), onSuggestion)
+        }
+    } else if (lines.isEmpty()) {
         Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
             .padding(horizontal = if (wide) 36.dp else 20.dp)) {
             Column(
@@ -76,7 +95,7 @@ internal fun AtlasConversationPage(
     } else {
         val scroll = rememberLazyListState()
         LaunchedEffect(lines.size) {
-            if (lines.isNotEmpty()) scroll.animateScrollToItem(lines.lastIndex)
+            if (lines.isNotEmpty()) scroll.scrollToItem(lines.lastIndex)
         }
         LazyColumn(
             state = scroll, modifier = Modifier.fillMaxSize(),
@@ -98,8 +117,9 @@ internal fun AtlasConversationPage(
                         Column(Modifier.weight(1f)) {
                             Text(line.text, color = palette.text,
                                 fontSize = 15.sp, lineHeight = 24.sp)
-                            TextButton(onClick = { onSave(line.text) }) {
-                                Text("Guardar na biblioteca", color = palette.muted, fontSize = 12.sp)
+                            Row {
+                                TextButton(onClick = { onSpeak(line.text) }) { Text("Ouvir") }
+                                TextButton(onClick = { onSave(line.text) }) { Text("Guardar") }
                             }
                         }
                     }
@@ -237,13 +257,15 @@ internal fun AtlasSettingsPage(
             palette = palette,
             onCheckedChange = onMotion
         )
-        AtlasListRow("Rever abertura Atlas",
+        if (vision.phase == VisionPhase.IDLE) {
+            AtlasListRow("Rever abertura Atlas",
             "Traços vetoriais e transição de identidade.", palette, onIdentity)
         AtlasListRow("Rever Cosmic Genesis",
             "Abertura cósmica anterior, preservada.", palette, onCosmic)
+        }
         SectionHeading("Assistente", palette)
-        AtlasListRow("Modelo padrão: Atlas Auto",
-            "Comandos locais e Cloudflare Free quando configurado.",
+        AtlasListRow("ASTRA · Diagnóstico",
+            "Destinos, latência e limites desta sessão.",
             palette, onConfigureAI)
         AtlasListRow("Configurar IA gratuita",
             "Gateway HTTPS com autenticação e confirmação por comando.",
@@ -253,13 +275,15 @@ internal fun AtlasSettingsPage(
         Text("Quadros: " + vision.framesAnalyzed +
             " · Alteração: " + vision.changedPixelsPercent + "%",
             fontSize = 12.sp, color = palette.muted)
+        if (vision.latencyMs > 0) Text("Último OCR · ${vision.latencyMs} ms · heap Java ${vision.heapMb} MiB",
+            fontSize = 12.sp, color = palette.muted)
         Spacer(Modifier.height(10.dp))
         if (vision.phase == VisionPhase.IDLE) {
             Button(onClick = onStartVision) { Text("Iniciar visão autorizada") }
         } else {
             OutlinedButton(onClick = onStopVision) { Text("Parar captura") }
         }
-        Text("Consentimento Android obrigatório. Nenhuma imagem é transmitida.",
+        Text("Consentimento Android obrigatório. Ler em 5 s na notificação inicia OCR local com ML Kit. Evite telas sensíveis.",
             color = palette.muted, fontSize = 12.sp,
             modifier = Modifier.padding(top = 8.dp))
         SectionHeading("Privacidade e dados", palette)

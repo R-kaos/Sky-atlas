@@ -18,6 +18,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,19 +35,19 @@ internal fun AtlasComposer(
     onValueChange: (String) -> Unit,
     palette: AtlasPalette,
     onSend: () -> Unit,
-    onAttachment: () -> Unit,
+    listening: Boolean,
+    hint: String,
     onVoice: () -> Unit,
-    onResearch: () -> Unit,
-    onAI: () -> Unit
+    onAI: (() -> Unit)?
 ) {
-    val enabled = value.isNotBlank()
+    val enabled = value.isNotBlank() && !listening
     var toolsOpen by remember { mutableStateOf(false) }
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 7.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Column(
-            Modifier.fillMaxWidth().widthIn(max = 680.dp)
+            Modifier.widthIn(max = 680.dp).fillMaxWidth()
                 .clip(RoundedCornerShape(21.dp))
                 .background(palette.surface)
                 .border(1.dp, palette.line, RoundedCornerShape(21.dp))
@@ -65,28 +67,25 @@ internal fun AtlasComposer(
                 keyboardActions = KeyboardActions(onSend = { if (enabled) onSend() }),
                 decorationBox = { innerField ->
                     Box {
-                        if (!enabled) {
-                            Text("Pergunte ao Atlas...", color = palette.muted, fontSize = 16.sp)
+                        if (value.isEmpty()) {
+                            Text(hint, color = palette.muted, fontSize = 16.sp)
                         }
                         innerField()
                     }
                 }
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { toolsOpen = true }, modifier = Modifier.size(48.dp)) {
+                if (onAI != null) TextButton(onClick = { toolsOpen = true }, modifier = Modifier.size(48.dp).semantics { contentDescription = "Ferramentas" }) {
                     Text("+", fontSize = 25.sp, color = palette.muted)
                 }
-                TextButton(onClick = onResearch) {
-                    Text("◎  Pesquisar", fontSize = 12.sp, color = palette.muted)
+                TextButton(onClick = onVoice, enabled = !listening) {
+                    Text("Ditar", color = if (listening) palette.subtle else palette.accent)
                 }
                 Spacer(Modifier.weight(1f))
-                TextButton(onClick = onVoice, modifier = Modifier.size(48.dp)) {
-                    Text("♩", fontSize = 23.sp, color = palette.muted)
-                }
                 Button(
                     onClick = onSend,
                     enabled = enabled,
-                    modifier = Modifier.size(48.dp),
+                    modifier = Modifier.size(48.dp).semantics { contentDescription = "Enviar" },
                     shape = RoundedCornerShape(13.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = palette.accent, contentColor = palette.onAccent,
@@ -102,15 +101,10 @@ internal fun AtlasComposer(
         ModalBottomSheet(onDismissRequest = { toolsOpen = false }) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
                 Text("Ferramentas", color = palette.text, fontSize = 21.sp)
-                TextButton(onClick = { toolsOpen = false; onAI() }) {
-                    Text("✦  Interpretar texto com IA", color = palette.text)
+                if (onAI != null) TextButton(enabled = enabled, onClick = { toolsOpen = false; onAI() }) {
+                    Text("Planejar ação com ASTRA", color = palette.text)
                 }
-                TextButton(onClick = { toolsOpen = false; onAttachment() }) {
-                    Text("＋  Anexar arquivo (ainda indisponível)", color = palette.muted)
-                }
-                TextButton(onClick = { toolsOpen = false; onResearch() }) {
-                    Text("◎  Pesquisa online (ainda indisponível)", color = palette.muted)
-                }
+                Text("Anexos e pesquisa online indisponíveis.", color = palette.muted)
                 Spacer(Modifier.height(24.dp))
             }
         }

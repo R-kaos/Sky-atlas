@@ -43,7 +43,7 @@ fun DrawScope.drawAtlasMark(color: Color) {
             val letter = Path().apply {
                 moveTo(24f, 78f)
                 lineTo(47f, 22f)
-                quadraticBezierTo(50f, 15f, 53f, 22f)
+                quadraticTo(50f, 15f, 53f, 22f)
                 lineTo(76f, 78f)
                 moveTo(34f, 56f)
                 lineTo(66f, 56f)

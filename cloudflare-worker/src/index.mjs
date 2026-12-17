@@ -113,7 +113,8 @@ function permit() {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (request.method !== "POST" || url.pathname !== "/v1/plan" || url.search) {
+    const chat = url.pathname === "/v1/chat";
+    if (request.method !== "POST" || (!chat && url.pathname !== "/v1/plan") || url.search) {
       return response(404, { error: "not_found" });
     }
     if (!env || typeof env.ATLAS_CLIENT_TOKEN !== "string" ||
@@ -127,23 +128,41 @@ export default {
     if (request.headers.get("content-type")?.split(";")[0]?.trim() !== "application/json") {
       return response(415, { error: "content_type" });
     }
+    const limit = chat ? 8192 : 1024;
     const claimedLength = request.headers.get("content-length");
-    if (claimedLength !== null && (Number(claimedLength) < 1 || Number(claimedLength) > 1024)) {
+    if (claimedLength !== null && (Number(claimedLength) < 1 || Number(claimedLength) > limit)) {
       return response(413, { error: "body_too_large" });
     }
-    const body = await readSmallBody(request, 1024);
+    const body = await readSmallBody(request, limit);
     if (!body) return response(413, { error: "invalid_body_size" });
     let input;
     try { input = JSON.parse(body); } catch { return response(400, { error: "invalid_json" }); }
     if (!input || typeof input !== "object" || Array.isArray(input) ||
         Object.keys(input).join(",") !== "command" ||
-        !noControl(input.command) ||
-        input.command.trim().length < 1 || input.command.length > 240) {
+        typeof input.command !== "string" ||
+        !noControl(chat ? input.command.replace(/[\r\n\t]/g, "") : input.command) ||
+        input.command.trim().length < 1 || input.command.length > (chat ? 1800 : 240)) {
       return response(400, { error: "invalid_command" });
     }
     if (!permit()) return response(429, { error: "rate_limited" });
 
     try {
+      if (chat) {
+        const result = await env.AI.run(MODEL, {
+          messages: [
+            { role: "system", content: "Você é ASTRA, assistente do Atlas. Responda em português brasileiro, com clareza. Apenas converse. Você não tem acesso à tela, arquivos, ferramentas ou ações do aparelho." },
+            { role: "user", content: input.command.trim() }
+          ],
+          max_tokens: 512,
+          temperature: 0.4
+        });
+        const answer = result?.response;
+        if (typeof answer !== "string" || !answer.trim() || answer.length > 4000 ||
+            !noControl(answer.replace(/[\r\n\t]/g, ""))) {
+          return response(502, { error: "invalid_model_response" });
+        }
+        return response(200, { answer: answer.trim() });
+      }
       const result = await env.AI.run(MODEL, {
         messages: [
           { role: "system", content: POLICY },
@@ -158,7 +177,10 @@ export default {
       const plan = validatePlan(parsed);
       if (!plan) return response(502, { error: "invalid_model_response" });
       return response(200, plan);
-    } catch {
+    } catch (error) {
+      if (error?.status === 429 || error?.code === 429) {
+        return response(429, { error: "quota_or_rate_limit" });
+      }
       // No raw errors or model contents are returned; quota exhaustion fails closed.
       return response(503, { error: "ai_unavailable_or_quota_exhausted" });
     }
