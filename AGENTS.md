@@ -23,3 +23,8 @@ Construir um assistente multimodal Android com processamento visual contínuo e 
 4. Pipeline de vídeo e visão local.
 5. Backend de IA e áudio em streaming.
 6. Planejamento de ações, verificação e memória.
+
+## Preferência de colaboração do responsável pelo projeto
+- Em mensagens de progresso que dependem de uma resposta do responsável para escolher o próximo passo, oferecer exatamente três opções de continuação, de forma clara e fácil de selecionar.
+- No ChatGPT, apresentar essas opções como botões interativos quando o ambiente suportar. Esta é uma preferência de interação, não uma exigência de incluir botões dentro do aplicativo Android.
+- Não interromper o desenvolvimento por decisões não essenciais; continuar com as escolhas técnicas seguras e documentar o que foi feito.
